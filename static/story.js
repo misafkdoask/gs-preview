@@ -522,7 +522,7 @@ async function start() {
   function hint(s) { hintEl.textContent = s; hintEl.classList.toggle('is-on', !!s); }
 
   // Names under the small tiles: the other chapters, so a small tile reads as a way there
-  const NAMES_RU = EN ? ['Structure', 'Contact', 'Requests', 'Result'] : ['Структура', 'Связь', 'Задачи', 'Результат'];
+  const NAMES_RU = EN ? ['Structure', 'Contact', 'Life', 'Trust'] : ['Структура', 'Связь', 'Жизнь', 'Доверие'];
   const tl = NAMES_RU.map((s) => { const p = document.createElement('p'); p.className = 'st__tl'; p.setAttribute('aria-hidden', 'true'); p.textContent = s; panel.appendChild(p); return p; });
   const pv = new THREE.Vector3();
   function placeNames(now) {
@@ -766,41 +766,16 @@ function backCanvas(i, N, plain = false, img = null) {
     text(L('Управляющий', 'Your manager'), -150, 80, 700, INK);
     text(L('на связи', 'stays in touch'), -60, 80, 700, ACC);
     bullets(EN ? ['personal account online', 'a report every quarter', 'a market review monthly'] : ['личный кабинет', 'отчёт раз в квартал', 'обзор рынков каждый месяц']);
-  } else if (i === 2) {     // private deals and non-standard requests
-    label(L('ЗАДАЧИ', 'REQUESTS'), -250);
-    text(L('Частные сделки', 'Private deals'), -150, 74, 700, INK);
-    text(L('и нестандартные задачи', 'and special requests'), -60, 54, 700, ACC);
-    bullets(EN ? ['beyond the exchange', 'term and risks up front', 'tell us your case'] : ['не только биржа', 'срок и риски заранее', 'обсудим ваш случай']);
-  } else if (i === 3) {     // part of our income depends on the result: success fee only on growth above the previous high
-    label(L('РЕЗУЛЬТАТ', 'RESULT'), -250);
-    text(L('Наш доход зависит', 'Our income depends'), -160, 66, 700, INK);
-    text(L('и от результата портфеля', 'on the portfolio result too'), -88, 50, 500, MUTED);
-    const peak = 70;                                      // the previous high
-    g.setLineDash([12 * u, 12 * u]); g.lineWidth = 4 * u; g.strokeStyle = LINE;
-    g.beginPath(); g.moveTo(-330 * u, peak * u); g.lineTo(330 * u, peak * u); g.stroke();
-    g.setLineDash([]);
-    g.lineJoin = 'round'; g.lineCap = 'round';
-    const seg = (pts, color, w) => {
-      g.lineWidth = w * u; g.strokeStyle = color; g.beginPath();
-      pts.forEach((p, k) => (k ? g.lineTo(p[0] * u, p[1] * u) : g.moveTo(p[0] * u, p[1] * u)));
-      g.stroke();
-    };
-    seg([[-170, peak], [-60, 160], [60, peak]], INK, 11);  // the fall and the recovery: no success fee
-    seg([[-310, 150], [-170, peak]], ACC, 13);             // first growth: fee
-    seg([[60, peak], [300, -10]], ACC, 13);                // growth above the previous high: fee
-    g.save(); g.textAlign = 'left';                        // legend: accent = fee, ink = no fee
-    g.font = '500 ' + Math.round(38 * u) + 'px Montserrat, Arial, sans-serif';
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
-    const items = [[L('комиссия', 'fee'), ACC], [L('без комиссии', 'no fee'), INK]];
-    const ws = items.map((it) => g.measureText(it[0]).width / u);
-    const total = ws[0] + ws[1] + 2 * (22 + 26) + 56;
-    let x = -total / 2;
-    items.forEach((it, k) => {
-      mark(x + 11, 236, 11, it[1], null);
-      g.fillStyle = MUTED; g.fillText(it[0], (x + 22 + 26) * u, 236 * u);
-      x += 22 + 26 + ws[k] + 56;
-    });
-    g.restore();
+  } else if (i === 2) {     // we know how our clients live: capital in several countries, family abroad, several passports
+    label(L('ЖИЗНЬ', 'LIFE'), -250);
+    text(L('Знаем жизнь', 'We know how'), -150, 80, 700, INK);
+    text(L('наших клиентов', 'our clients live'), -60, 66, 700, ACC);
+    bullets(EN ? ['capital in several countries', 'family abroad', 'several passports'] : ['капитал в разных странах', 'семья за рубежом', 'разные паспорта']);
+  } else if (i === 3) {     // we promise reliability, not returns (Pavel, committee 01.12)
+    label(L('ДОВЕРИЕ', 'TRUST'), -250);
+    text(L('Обещаем', 'We promise'), -150, 80, 700, INK);
+    text(L('надёжность', 'reliability'), -60, 80, 700, ACC);
+    bullets(EN ? ['risk within your profile', 'honest reporting', 'there when markets fall'] : ['риск в рамках профиля', 'честные отчёты', 'рядом, когда рынок падает']);
   }
   g.restore();
   return c;
