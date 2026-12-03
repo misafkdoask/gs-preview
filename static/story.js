@@ -28,6 +28,9 @@ function webglOK() {
 // The scene is the layout of the first screen, so it runs for everyone with WebGL. With reduced motion
 // (or animations turned off in the system) it stays still: tiles jump to their places, nothing sways.
 const RM = !root.classList.contains('motion');
+// Mouse and trackpad: the page is not pinned. Chapters turn only while the cursor is over the graphite panel;
+// anywhere else the wheel scrolls the page (owner 03.12: the pinned scroll got in the way). Touch keeps the pinned story.
+const HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
 // Lab variant "band": the carpets in a wide band above the text on every screen (site/lab/band.html)
 const BAND = root.classList.contains('band');
 // Preview: the back of the chapter tile. felt = thick felt with a woven border (first version);
@@ -169,7 +172,7 @@ async function start() {
     snaps.push(s);
   }
   st.classList.add('st--live');
-  root.style.scrollSnapType = 'y proximity';
+  if (HOVER) st.classList.add('st--hover'); else root.style.scrollSnapType = 'y proximity';
 
   // ---------- finale: the four felts close into one and are stitched round with a cord,
   // then signed with a woven tag carrying the mark (as a label sewn onto a syrmak) ----------
@@ -209,7 +212,7 @@ async function start() {
   function layout() {
     hdr = header.getBoundingClientRect().height;
     L = Math.round(innerHeight * 0.85);
-    track.style.height = ((N - 1) * L + stage.offsetHeight) + 'px';
+    track.style.height = (HOVER ? stage.offsetHeight : (N - 1) * L + stage.offsetHeight) + 'px';
     // html has scroll-padding-top: header + 16px, so each snap point sits 16px lower.
     // The first one snaps to the very top of the page, so the topbar with the risk line stays in view.
     const lead = track.getBoundingClientRect().top + scrollY - hdr;
@@ -230,14 +233,14 @@ async function start() {
   layout();
 
   const trackTop = () => track.getBoundingClientRect().top + scrollY;
-  function goTo(k, behavior = 'smooth') { scrollTo({ top: k ? trackTop() - hdr + k * L : 0, behavior }); }
+  function goTo(k, behavior = 'smooth') { if (HOVER) { if (k !== cur) setChapter(k, performance.now()); return; } scrollTo({ top: k ? trackTop() - hdr + k * L : 0, behavior }); }
   // One wheel gesture turns one chapter, so a fast flick cannot skip a tile. Momentum keeps the lock on until the
   // gesture stops. Leaving the finale waits until the cord has run round the stitched diamond.
   let wheelLock = 0, leaveAt = 0;
   addEventListener('wheel', (e) => {
     if (e.ctrlKey || cur < 0) return;
-    const r = track.getBoundingClientRect();
-    if (r.top > hdr + 60 || r.bottom < innerHeight) return;          // the scene is not on screen
+    if (HOVER) { if (!panel.contains(e.target)) return; }             // outside the graphite panel the page scrolls
+    else { const r = track.getBoundingClientRect(); if (r.top > hdr + 60 || r.bottom < innerHeight) return; }   // the scene is not on screen
     const dir = Math.sign(e.deltaY);
     if (!dir || (dir < 0 && cur === 0)) return;
     const now = performance.now();
@@ -254,8 +257,18 @@ async function start() {
     if (c && +c.dataset.chap !== cur) goTo(+c.dataset.chap, 'instant');
   });
 
+  // hint that the panel turns with the wheel: on the first screen, until the reader has turned a chapter once
+  let wheelHint = null, used = false;
+  if (HOVER) {
+    wheelHint = document.createElement('div');
+    wheelHint.className = 'st__wheel';
+    wheelHint.setAttribute('aria-hidden', 'true');
+    wheelHint.innerHTML = '<span class="st__mouse"><i></i></span><span>' + (EN ? 'Scroll here to explore' : 'Прокрутите здесь, чтобы листать') + '</span>';
+    panel.appendChild(wheelHint);
+  }
   function setChapter(k, now) {
     if (k === cur) return;
+    if (wheelHint) { if (cur >= 0) used = true; wheelHint.classList.toggle('is-on', !used); }
     const prev = cur;
     cur = k;
     st.dataset.chap = k;
@@ -291,6 +304,7 @@ async function start() {
   let pinned = -1;                                   // debug: a chapter shown without scrolling (screenshots)
   function chapterFromScroll(now) {
     if (pinned >= 0) return;
+    if (HOVER) { if (cur < 0) setChapter(0, now); return; }
     const p = (hdr - track.getBoundingClientRect().top) / L;
     const k = clamp(Math.round(p), 0, N - 1);
     if (cur < 0 || Math.abs(p - cur) > 0.55) setChapter(k, now);
@@ -508,7 +522,7 @@ async function start() {
   function hint(s) { hintEl.textContent = s; hintEl.classList.toggle('is-on', !!s); }
 
   // Names under the small tiles: the other chapters, so a small tile reads as a way there
-  const NAMES_RU = EN ? ['Structure', 'Deals', 'Contact', 'Result'] : ['Структура', 'Сделки', 'Связь', 'Результат'];
+  const NAMES_RU = EN ? ['Structure', 'Contact', 'Requests', 'Result'] : ['Структура', 'Связь', 'Задачи', 'Результат'];
   const tl = NAMES_RU.map((s) => { const p = document.createElement('p'); p.className = 'st__tl'; p.setAttribute('aria-hidden', 'true'); p.textContent = s; panel.appendChild(p); return p; });
   const pv = new THREE.Vector3();
   function placeNames(now) {
@@ -678,7 +692,7 @@ function backCanvas(i, N, plain = false, img = null) {
   g.fillRect(0, 0, N, N);
   if (CARD) {
     const orn = img ? tileCanvas(img, N) : null;
-    if (orn && FLIP !== 'mat') {                 // the tile's own ornament pressed into the card, tone on tone
+    if (orn && FLIP === 'emboss') {              // the tile's own ornament pressed into the card, tone on tone (foil stays a clean graphite card, user 03.12)
       g.save();
       g.globalAlpha = DARK ? 0.06 : 0.07;
       g.filter = DARK ? 'grayscale(1) brightness(2.2)' : 'grayscale(1) contrast(1.6)';
@@ -733,35 +747,34 @@ function backCanvas(i, N, plain = false, img = null) {
   };
 
   // Few, large elements: the tile is read in a glance, the full sentence stays on the left.
-  if (i === 0) {            // structure first
+  const bullets = (list) => list.forEach((w, k) => {
+    const y = 70 + k * 64, x = -250;
+    mark(x, y, 12, k === 1 ? ACC : null, k === 1 ? null : INK);
+    g.save(); g.textAlign = 'left';
+    g.font = '500 ' + Math.round(38 * u) + 'px Montserrat, Arial, sans-serif';
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+    g.fillStyle = MUTED; g.fillText(w, (x + 40) * u, y * u);
+    g.restore();
+  });
+  if (i === 0) {            // structuring of capital and assets: what few competitors do
     label(L('СТРУКТУРА', 'STRUCTURE'), -250);
-    text(L('Портфель', 'A portfolio'), -120, 104, 700, INK);
-    text(L('под вашу структуру', 'built on your structure'), -6, 72, 700, INK);
-    text(L('Учитываем, где и в каких', 'We take into account where'), 130, 50, 500, MUTED);
-    text(L('валютах хранятся активы', 'and in which currencies you hold assets'), 184, 50, 500, MUTED);
-  } else if (i === 1) {     // private deals that are not on an exchange
-    label(L('СДЕЛКИ', 'DEALS'), -250);
-    text(L('Частные', 'Private'), -150, 90, 700, INK);
-    text(L('сделки', 'deals'), -54, 90, 700, ACC);
-    (EN ? ['at your request', 'term and risks up front', 'participation arranged for you'] : ['по вашему запросу', 'срок и риски заранее', 'организуем участие']).forEach((w, k) => {
-      const y = 70 + k * 64, x = -250;
-      mark(x, y, 12, k === 1 ? ACC : null, k === 1 ? null : INK);
-      g.save(); g.textAlign = 'left';
-      g.font = '500 ' + Math.round(38 * u) + 'px Montserrat, Arial, sans-serif';
-      if ('letterSpacing' in g) g.letterSpacing = '0px';
-      g.fillStyle = MUTED; g.fillText(w, (x + 40) * u, y * u);
-      g.restore();
-    });
-  } else if (i === 2) {     // quarterly portfolio report
-    label(L('ОТЧЁТ', 'REPORT'), -250);
-    text(L('Отчёт о портфеле', 'Portfolio report'), -110, 80, 700, INK);
-    text(L('раз в квартал', 'every quarter'), -10, 80, 700, ACC);
-    text(L('позиции, движения', 'holdings, movements'), 124, 50, 500, MUTED);
-    text(L('по счёту и комиссии', 'and fees'), 178, 50, 500, MUTED);
+    text(L('Структурирование', 'Structuring'), -150, 74, 700, INK);
+    text(L('капитала и активов', 'capital and assets'), -60, 60, 700, ACC);
+    bullets(EN ? ['countries and currencies', 'accounts and custodians', 'a portfolio to fit'] : ['страны и валюты', 'счета и хранение', 'портфель под структуру']);
+  } else if (i === 1) {     // a permanent manager who gets in touch first
+    label(L('СВЯЗЬ', 'CONTACT'), -250);
+    text(L('Управляющий', 'Your manager'), -150, 80, 700, INK);
+    text(L('на связи', 'stays in touch'), -60, 80, 700, ACC);
+    bullets(EN ? ['personal account online', 'a report every quarter', 'a market review monthly'] : ['личный кабинет', 'отчёт раз в квартал', 'обзор рынков каждый месяц']);
+  } else if (i === 2) {     // private deals and non-standard requests
+    label(L('ЗАДАЧИ', 'REQUESTS'), -250);
+    text(L('Частные сделки', 'Private deals'), -150, 74, 700, INK);
+    text(L('и нестандартные задачи', 'and special requests'), -60, 54, 700, ACC);
+    bullets(EN ? ['beyond the exchange', 'term and risks up front', 'tell us your case'] : ['не только биржа', 'срок и риски заранее', 'обсудим ваш случай']);
   } else if (i === 3) {     // part of our income depends on the result: success fee only on growth above the previous high
     label(L('РЕЗУЛЬТАТ', 'RESULT'), -250);
-    text(L('Часть нашего дохода', 'Part of our income'), -160, 70, 700, INK);
-    text(L('зависит от вашего результата', 'depends on your result'), -88, 50, 500, MUTED);
+    text(L('Наш доход зависит', 'Our income depends'), -160, 66, 700, INK);
+    text(L('и от результата портфеля', 'on the portfolio result too'), -88, 50, 500, MUTED);
     const peak = 70;                                      // the previous high
     g.setLineDash([12 * u, 12 * u]); g.lineWidth = 4 * u; g.strokeStyle = LINE;
     g.beginPath(); g.moveTo(-330 * u, peak * u); g.lineTo(330 * u, peak * u); g.stroke();
