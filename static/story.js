@@ -749,7 +749,7 @@ function backCanvas(i, N, plain = false, img = null) {
   // Few, large elements: the tile is read in a glance, the full sentence stays on the left.
   const bullets = (list) => list.forEach((w, k) => {
     const y = 70 + k * 64, x = -250;
-    mark(x, y, 12, k === 1 ? ACC : null, k === 1 ? null : INK);
+    mark(x, y, 12, ACC, null);
     g.save(); g.textAlign = 'left';
     g.font = '500 ' + Math.round(38 * u) + 'px Montserrat, Arial, sans-serif';
     if ('letterSpacing' in g) g.letterSpacing = '0px';
@@ -761,17 +761,17 @@ function backCanvas(i, N, plain = false, img = null) {
     text(L('Структурирование', 'Structuring'), -150, 74, 700, INK);
     text(L('капитала и активов', 'capital and assets'), -60, 60, 700, ACC);
     bullets(EN ? ['countries and currencies', 'accounts and custodians', 'a portfolio to fit'] : ['страны и валюты', 'счета и хранение', 'портфель под структуру']);
-  } else if (i === 1) {     // a permanent manager who gets in touch first
+  } else if (i === 1) {     // exchange at the market rate (Pavel 03.12)
     label(L('КУРС', 'EXCHANGE'), -250);
     text(L('Валюта', 'Currency at'), -150, 80, 700, INK);
     text(L('по курсу биржи', 'the market rate'), -60, 66, 700, ACC);
     bullets(EN ? ['USD, EUR, KZT', 'market exchange rate', 'broker fees in the report'] : ['доллары, евро, тенге', 'биржевой курс', 'комиссии в отчёте']);
-  } else if (i === 2) {     // we know how our clients live: capital in several countries, family abroad, several passports
+  } else if (i === 2) {     // team: 15+ years with large capital
     label(L('КОМАНДА', 'TEAM'), -250);
     text(L('15+ лет', '15+ years'), -150, 80, 700, INK);
     text(L('с крупным капиталом', 'with large capital'), -60, 56, 700, ACC);
     bullets(EN ? ['Switzerland', 'London', 'Cyprus'] : ['Швейцария', 'Лондон', 'Кипр']);
-  } else if (i === 3) {     // we promise reliability, not returns (Pavel, committee 01.12)
+  } else if (i === 3) {     // assets stay the client's, not on our balance sheet
     label(L('СОХРАННОСТЬ', 'SAFETY'), -250);
     text(L('Активы', 'Your assets'), -150, 80, 700, INK);
     text(L('принадлежат вам', 'stay yours'), -60, 66, 700, ACC);
