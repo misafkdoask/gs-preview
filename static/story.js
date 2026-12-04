@@ -522,7 +522,7 @@ async function start() {
   function hint(s) { hintEl.textContent = s; hintEl.classList.toggle('is-on', !!s); }
 
   // Names under the small tiles: the other chapters, so a small tile reads as a way there
-  const NAMES_RU = EN ? ['Structure', 'Contact', 'Life', 'Trust'] : ['Структура', 'Связь', 'Жизнь', 'Доверие'];
+  const NAMES_RU = EN ? ['Structure', 'Exchange', 'Team', 'Safety'] : ['Структура', 'Курс', 'Команда', 'Сохранность'];
   const tl = NAMES_RU.map((s) => { const p = document.createElement('p'); p.className = 'st__tl'; p.setAttribute('aria-hidden', 'true'); p.textContent = s; panel.appendChild(p); return p; });
   const pv = new THREE.Vector3();
   function placeNames(now) {
@@ -762,20 +762,20 @@ function backCanvas(i, N, plain = false, img = null) {
     text(L('капитала и активов', 'capital and assets'), -60, 60, 700, ACC);
     bullets(EN ? ['countries and currencies', 'accounts and custodians', 'a portfolio to fit'] : ['страны и валюты', 'счета и хранение', 'портфель под структуру']);
   } else if (i === 1) {     // a permanent manager who gets in touch first
-    label(L('СВЯЗЬ', 'CONTACT'), -250);
-    text(L('Управляющий', 'Your manager'), -150, 80, 700, INK);
-    text(L('на связи', 'stays in touch'), -60, 80, 700, ACC);
-    bullets(EN ? ['personal account online', 'a report every quarter', 'a market review monthly'] : ['личный кабинет', 'отчёт раз в квартал', 'обзор рынков каждый месяц']);
+    label(L('КУРС', 'EXCHANGE'), -250);
+    text(L('Валюта', 'Currency at'), -150, 80, 700, INK);
+    text(L('по курсу биржи', 'the market rate'), -60, 66, 700, ACC);
+    bullets(EN ? ['USD, EUR, KZT', 'market exchange rate', 'broker fees in the report'] : ['доллары, евро, тенге', 'биржевой курс', 'комиссии в отчёте']);
   } else if (i === 2) {     // we know how our clients live: capital in several countries, family abroad, several passports
-    label(L('ЖИЗНЬ', 'LIFE'), -250);
-    text(L('Знаем жизнь', 'We know how'), -150, 80, 700, INK);
-    text(L('наших клиентов', 'our clients live'), -60, 66, 700, ACC);
-    bullets(EN ? ['capital in several countries', 'family abroad', 'several passports'] : ['капитал в разных странах', 'семья за рубежом', 'разные паспорта']);
+    label(L('КОМАНДА', 'TEAM'), -250);
+    text(L('15+ лет', '15+ years'), -150, 80, 700, INK);
+    text(L('с крупным капиталом', 'with large capital'), -60, 56, 700, ACC);
+    bullets(EN ? ['Switzerland', 'London', 'Cyprus'] : ['Швейцария', 'Лондон', 'Кипр']);
   } else if (i === 3) {     // we promise reliability, not returns (Pavel, committee 01.12)
-    label(L('ДОВЕРИЕ', 'TRUST'), -250);
-    text(L('Обещаем', 'We promise'), -150, 80, 700, INK);
-    text(L('надёжность', 'reliability'), -60, 80, 700, ACC);
-    bullets(EN ? ['risk within your profile', 'honest reporting', 'there when markets fall'] : ['риск в рамках профиля', 'честные отчёты', 'рядом, когда рынок падает']);
+    label(L('СОХРАННОСТЬ', 'SAFETY'), -250);
+    text(L('Активы', 'Your assets'), -150, 80, 700, INK);
+    text(L('принадлежат вам', 'stay yours'), -60, 66, 700, ACC);
+    bullets(EN ? ['held apart from the company', 'not on our balance sheet', 'under AIFC rules'] : ['отдельно от компании', 'не на нашем балансе', 'по правилам МФЦА']);
   }
   g.restore();
   return c;
