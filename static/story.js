@@ -522,7 +522,7 @@ async function start() {
   function hint(s) { hintEl.textContent = s; hintEl.classList.toggle('is-on', !!s); }
 
   // Names under the small tiles: the other chapters, so a small tile reads as a way there
-  const NAMES_RU = EN ? ['Structure', 'Exchange', 'Team', 'Safety'] : ['Структура', 'Курс', 'Команда', 'Сохранность'];
+  const NAMES_RU = EN ? ['Structure', 'Team', 'Partners', 'Safety'] : ['Структура', 'Команда', 'Партнёры', 'Сохранность'];
   const tl = NAMES_RU.map((s) => { const p = document.createElement('p'); p.className = 'st__tl'; p.setAttribute('aria-hidden', 'true'); p.textContent = s; panel.appendChild(p); return p; });
   const pv = new THREE.Vector3();
   function placeNames(now) {
@@ -761,16 +761,17 @@ function backCanvas(i, N, plain = false, img = null) {
     text(L('Структурирование', 'Structuring'), -150, 74, 700, INK);
     text(L('капитала и активов', 'capital and assets'), -60, 60, 700, ACC);
     bullets(EN ? ['countries and currencies', 'accounts and custodians', 'a portfolio to fit'] : ['страны и валюты', 'счета и хранение', 'портфель под структуру']);
-  } else if (i === 1) {     // exchange at the market rate (Pavel 03.12)
-    label(L('КУРС', 'EXCHANGE'), -250);
-    text(L('Валюта', 'Currency at'), -150, 80, 700, INK);
-    text(L('по курсу биржи', 'the market rate'), -60, 66, 700, ACC);
-    bullets(EN ? ['USD, EUR, KZT', 'market exchange rate', 'all costs in the report'] : ['доллары, евро, тенге', 'биржевой курс', 'расходы в отчёте']);
-  } else if (i === 2) {     // team: 15+ years with large capital
+  } else if (i === 1) {     // team: 15+ years with large capital
     label(L('КОМАНДА', 'TEAM'), -250);
     text(L('15+ лет', '15+ years'), -150, 80, 700, INK);
     text(L('с крупным капиталом', 'with large capital'), -60, 56, 700, ACC);
-    bullets(EN ? ['Switzerland', 'London', 'Cyprus'] : ['Швейцария', 'Лондон', 'Кипр']);
+    text(L('Опыт работы в Швейцарии,', 'Experience in Switzerland,'), 100, 42, 500, MUTED);
+    text(L('Лондоне и на Кипре', 'London and Cyprus'), 160, 42, 500, MUTED);
+  } else if (i === 2) {     // infrastructure: partners in four countries (set A, 07.12)
+    label(L('ИНФРАСТРУКТУРА', 'INFRASTRUCTURE'), -250);
+    text(L('Партнёры', 'Partners in'), -150, 80, 700, INK);
+    text(L('в 4 странах', '4 countries'), -60, 80, 700, ACC);
+    bullets(EN ? ['global markets', 'Kazakhstan exchange', 'market exchange rate'] : ['мировые рынки', 'биржа Казахстана', 'биржевой курс']);
   } else if (i === 3) {     // assets stay the client's, not on our balance sheet
     label(L('СОХРАННОСТЬ', 'SAFETY'), -250);
     text(L('Активы', 'Your assets'), -150, 80, 700, INK);
