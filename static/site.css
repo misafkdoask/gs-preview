@@ -529,7 +529,7 @@ textarea.input { min-height: 120px; resize: vertical; line-height: 1.5; }
 .kpi { border-top: 1.5px solid var(--ink); padding-top: 14px; }
 .kpi dt { font-size: clamp(30px, 4vw, 48px); font-weight: 600; line-height: 1.05; letter-spacing: -.01em; color: var(--ink); }
 .kpi dd { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
-@media (min-width: 900px) { .kpis__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; } }
+@media (min-width: 900px) { .kpis__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; } .kpis__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .kpis__note { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
 .infra { margin-top: clamp(36px, 5vw, 56px); }
 .infra__title { margin: 0 0 18px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -610,7 +610,7 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 #needs .link { color: var(--on-dark); }
 .logos__title { margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .safe { grid-template-columns: 1fr !important; gap: 36px; }
-@media (min-width: 640px) { .logos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .logos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .logos li { height: 120px; background: #fff; }
 .logos img { filter: none; opacity: 1; mix-blend-mode: normal; }
 #partners .pcard-wide { padding: 0; }
@@ -620,3 +620,5 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 #partners .lead { color: rgba(245, 244, 237, .82); }
 .kpi__pre { display: block; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
 .logos li { height: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 26px 16px 18px; } .logos__img { display: grid; place-items: center; height: 56px; overflow: hidden; } .logos__role { text-align: center; font-size: 13px; font-weight: 600; color: var(--ink); } .logos__role small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
+
+#needs .lead { color: rgba(245, 244, 237, .82); max-width: 760px; }

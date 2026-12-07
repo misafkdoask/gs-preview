@@ -765,7 +765,7 @@ function backCanvas(i, N, plain = false, img = null) {
     label(L('КУРС', 'EXCHANGE'), -250);
     text(L('Валюта', 'Currency at'), -150, 80, 700, INK);
     text(L('по курсу биржи', 'the market rate'), -60, 66, 700, ACC);
-    bullets(EN ? ['USD, EUR, KZT', 'market exchange rate', 'broker fees in the report'] : ['доллары, евро, тенге', 'биржевой курс', 'комиссии в отчёте']);
+    bullets(EN ? ['USD, EUR, KZT', 'market exchange rate', 'all costs in the report'] : ['доллары, евро, тенге', 'биржевой курс', 'расходы в отчёте']);
   } else if (i === 2) {     // team: 15+ years with large capital
     label(L('КОМАНДА', 'TEAM'), -250);
     text(L('15+ лет', '15+ years'), -150, 80, 700, INK);
