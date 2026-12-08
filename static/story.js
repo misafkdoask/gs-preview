@@ -608,8 +608,11 @@ async function start() {
       const rx = b.rx + smy * 0.35 * look + Math.sin(time * 0.6 + i) * 0.03 * sway;
       const ry = b.ry + smx * 0.5 * look + Math.cos(time * 0.5 + i * 1.3) * 0.04 * sway;
       const m = t.mesh;
-      m.position.set(b.x, b.y + bob * 0.4, b.z + arc + bob + t.hov * 0.35);
-      m.scale.setScalar(b.s * (1 + t.hov * 0.05));
+      // hover: the tile rises a little within its own layer; moving it toward the reader made it pass through the tile lying over it
+      const lift = t.hov * Math.min(b.s, 1.2) * 0.07;
+      m.position.set(b.x, b.y + bob * 0.4 + lift, b.z + arc + bob);
+      const grow = 1 + t.hov * 0.035;
+      m.scale.set(b.s * grow, b.s * grow, b.s);   // wider, not thicker: the depth stays clear of the neighbours
       qa.setFromEuler(eu.set(rx, ry, (Math.PI / 4) * (1 - b.sq)));
       qy.setFromAxisAngle(Y, b.turn + t.flip * Math.PI);
       m.quaternion.copy(qy).multiply(qa);
