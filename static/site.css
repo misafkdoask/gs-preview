@@ -644,3 +644,82 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 
 /* 16.12: only outside partners on the site (Pavel: our companies and outside ones do not stand in one row); three in a row at every width */
 .logos.logos--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* 23.12: the slogan sits with the logo in the header (it repeated «капитала» right above the H1); two short lines, wide screens only */
+.logo { align-items: center; }
+.logo__tag { display: none; }
+@media (min-width: 1100px) {
+  .logo__tag { display: block; margin-left: 16px; padding-left: 16px; border-left: 1px solid var(--line); white-space: nowrap; font-size: 12.5px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+}
+
+/* 23.12: space between the heading and the text in the partner card on the homepage (it was 0) */
+.pcard-wide .h2 + .lead { margin-top: 18px; }
+
+/* 23.12: partners page rebuilt after the agent deck V4; each block has its own form instead of identical white cards */
+.phero .pcta__btns { margin-top: 28px; align-items: center; gap: 24px; }
+.psec__head .kicker { margin-bottom: 12px; }
+/* who does what: three roles in a row, ours on graphite */
+.roles3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.roles3 li { padding: 28px; background: var(--paper); border: 1px solid var(--line); }
+.roles3 .h3 { margin: 0 0 8px; font-size: clamp(22px, 2vw, 26px); }
+.roles3 p { margin: 0; }
+.roles3__k { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 14px !important; }
+.roles3 .roles3__us { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
+.roles3 .roles3__us .h3 { color: var(--on-dark); }
+.roles3 .roles3__us .roles3__k { color: #EA5C3D; }
+@media (min-width: 860px) { .roles3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ticks { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; max-width: 52em; }
+.ticks li { position: relative; padding-left: 26px; }
+.ticks li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 9px; height: 9px; background: var(--accent); transform: rotate(45deg); }
+/* what you get: one big real figure and three short terms */
+.earn { display: grid; gap: 32px; align-items: start; }
+.earn__big { border-top: 2px solid var(--ink); padding-top: 18px; }
+.earn__num { margin: 0 0 10px; font-size: clamp(72px, 9vw, 120px); font-weight: 600; line-height: .95; letter-spacing: -.03em; color: var(--accent-ink); }
+.earn__big p:last-child { margin: 0; max-width: 24em; font-size: 17px; }
+.earn__list { list-style: none; margin: 0; padding: 0; display: grid; }
+.earn__list li { padding: 18px 0; border-top: 1px solid var(--line-strong); }
+.earn__list li:last-child { border-bottom: 1px solid var(--line-strong); }
+.earn__list .h3 { margin: 0 0 6px; }
+.earn__list p { margin: 0; color: var(--muted); }
+@media (min-width: 900px) { .earn { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; } }
+.calcbox { margin-top: 48px; padding: clamp(24px, 3vw, 40px); background: var(--paper); border-top: 2px solid var(--accent); }
+.calcbox__t { margin: 0 0 18px; font-size: clamp(18px, 1.6vw, 21px); font-weight: 600; max-width: 34em; }
+.calcbox .ptable { max-width: none; }
+.calcbox .ptable thead th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.calcbox .calc__sum th, .calcbox .calc__sum td { font-size: 17px; color: var(--accent-ink); border-bottom-color: var(--line-strong); }
+.calcbox .calc__sum th { color: var(--ink); }
+/* everything for work: compact grid of six, no cards */
+.perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px 32px; }
+.perks li { padding-top: 16px; border-top: 1px solid var(--ink); }
+.perks .h3 { margin: 0 0 6px; font-size: 18px; }
+.perks p { margin: 0; color: var(--muted); font-size: 15px; }
+@media (min-width: 640px) { .perks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .perks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.perks__more { margin: 32px 0 0; color: var(--muted); }
+/* what the client gets: the dark numbered list from the homepage */
+.psec.dark .h2 { color: var(--on-dark); }
+.psec.dark .needs { border-top-color: rgba(245, 244, 237, .28); }
+.psec.dark .needs li { border-bottom-color: rgba(245, 244, 237, .16); }
+.psec.dark .needs li::before { color: #EA5C3D; }
+.psec.dark .needs .h3 { color: var(--on-dark); }
+.psec.dark .needs p { color: var(--on-dark-muted); max-width: 44em; }
+.client__fit { margin: 32px 0 0; max-width: 52em; color: var(--on-dark-muted); }
+/* who we look for: four columns with a garnet rule, lighter than cards */
+.who { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px 32px; }
+.who li { padding-top: 18px; border-top: 2px solid var(--accent); }
+.who .h3 { margin: 0 0 8px; font-size: 18px; }
+.who p { margin: 0; font-size: 15px; color: var(--muted); }
+@media (min-width: 640px) { .who { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .who { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* how to start: three steps */
+@media (min-width: 1024px) { .steps.steps--3 { grid-template-columns: repeat(3, 1fr); } }
+
+/* 23.12: dark approach block with Pavel's quote; big rate figures on the fees page */
+.psec.dark .lead { color: var(--on-dark-muted); }
+.psec.dark .quote { border-left-color: #EA5C3D; }
+.psec.dark .quote blockquote p { color: var(--on-dark); }
+.psec.dark .quote figcaption, .psec.dark .quote figcaption b { color: var(--on-dark); }
+.psec.dark .quote figcaption span span { color: var(--on-dark-muted); }
+.psec.dark .approach { display: grid; gap: 40px; }
+@media (min-width: 960px) { .psec.dark .approach { grid-template-columns: 5fr 6fr; gap: 80px; align-items: center; } }
+.fig { margin: 0 0 6px; font-size: clamp(56px, 6vw, 80px); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--accent-ink); }
