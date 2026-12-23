@@ -636,3 +636,11 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 .status dt { font-size: 14px; font-weight: 600; color: var(--ink); }
 .status dd { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
 @media (min-width: 720px) { .status dl > div { grid-template-columns: 220px minmax(0, 1fr); gap: 24px; } }
+/* 16.12: two-column form: label, input and error share rows across the pair, so a two-line label does not push its input below the neighbour's */
+@media (min-width: 640px) {
+  .fields > .field:not(.field--wide) { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+  .fields > .field:not(.field--wide) > label { align-self: end; }
+}
+
+/* 16.12: only outside partners on the site (Pavel: our companies and outside ones do not stand in one row); three in a row at every width */
+.logos.logos--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

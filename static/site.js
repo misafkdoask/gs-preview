@@ -330,6 +330,8 @@
 
   /* ---------- Contact form ---------- */
   var formWrap = document.querySelector('.form');
+  // a page with its own form (partners): links to the homepage form lead to this one instead (16.12)
+  if (formWrap && document.getElementById('contact')) document.querySelectorAll('a[href$="#contact"]').forEach(function (a) { if (a.getAttribute('href') !== '#contact') a.setAttribute('href', '#contact'); });
   if (formWrap) initForm(formWrap);
 
   function initForm(wrap) {

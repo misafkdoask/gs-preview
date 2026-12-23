@@ -522,7 +522,7 @@ async function start() {
   function hint(s) { hintEl.textContent = s; hintEl.classList.toggle('is-on', !!s); }
 
   // Names under the small tiles: the other chapters, so a small tile reads as a way there
-  const NAMES_RU = EN ? ['Structure', 'Team', 'Partners', 'Safety'] : ['Структура', 'Команда', 'Партнёры', 'Сохранность'];
+  const NAMES_RU = EN ? ['Structure', 'Markets', 'Terms', 'Safety'] : ['Структура', 'Инструменты', 'Условия', 'Сохранность'];
   const tl = NAMES_RU.map((s) => { const p = document.createElement('p'); p.className = 'st__tl'; p.setAttribute('aria-hidden', 'true'); p.textContent = s; panel.appendChild(p); return p; });
   const pv = new THREE.Vector3();
   function placeNames(now) {
@@ -761,20 +761,19 @@ function backCanvas(i, N, plain = false, img = null) {
   });
   if (i === 0) {            // structuring of capital and assets: what few competitors do
     label(L('СТРУКТУРА', 'STRUCTURE'), -250);
-    text(L('Структурирование', 'Structuring'), -150, 74, 700, INK);
-    text(L('капитала и активов', 'capital and assets'), -60, 60, 700, ACC);
+    text(L('Стратегия', 'A strategy'), -150, 80, 700, INK);
+    text(L('под ваш капитал', 'for your capital'), -60, 66, 700, ACC);
     bullets(EN ? ['countries and currencies', 'accounts and custodians', 'a portfolio to fit'] : ['страны и валюты', 'счета и хранение', 'портфель под структуру']);
-  } else if (i === 1) {     // team: 15+ years with large capital
-    label(L('КОМАНДА', 'TEAM'), -250);
-    text(L('15+ лет', '15+ years'), -150, 80, 700, INK);
-    text(L('с крупным капиталом', 'with large capital'), -60, 56, 700, ACC);
-    text(L('Опыт работы в Швейцарии,', 'Experience in Switzerland,'), 100, 42, 500, MUTED);
-    text(L('Лондоне и на Кипре', 'London and Cyprus'), 160, 42, 500, MUTED);
-  } else if (i === 2) {     // infrastructure: partners in four countries (set A, 07.12)
-    label(L('ИНФРАСТРУКТУРА', 'INFRASTRUCTURE'), -250);
-    text(L('Партнёры', 'Partners in'), -150, 80, 700, INK);
-    text(L('в 4 странах', '4 countries'), -60, 80, 700, ACC);
-    bullets(EN ? ['global markets', 'Kazakhstan exchange', 'market exchange rate'] : ['мировые рынки', 'биржа Казахстана', 'биржевой курс']);
+  } else if (i === 1) {     // markets and private deals through partners in four countries (variant A, 16.12)
+    label(L('ИНСТРУМЕНТЫ', 'MARKETS'), -250);
+    text(L('Мировые рынки', 'Global markets'), -150, 74, 700, INK);
+    text(L('и сделки вне рынка', 'and off-market deals'), -60, 62, 700, ACC);
+    bullets(EN ? ['partners worldwide', 'pre-IPO and private equity', 'structured notes'] : ['партнёры по всему миру', 'pre-IPO и private equity', 'структурные ноты']);
+  } else if (i === 2) {     // transparent terms (variant A, 16.12)
+    label(L('УСЛОВИЯ', 'TERMS'), -250);
+    text(L('Прозрачные', 'Transparent'), -150, 80, 700, INK);
+    text(L('условия', 'terms'), -60, 80, 700, ACC);
+    bullets(EN ? ['1% a year for management', '10% of the growth', 'all costs in the report'] : ['1% в год за управление', '10% от прироста', 'расходы видны в отчётах']);
   } else if (i === 3) {     // assets stay the client's, not on our balance sheet
     label(L('СОХРАННОСТЬ', 'SAFETY'), -250);
     text(L('Активы', 'Your assets'), -150, 80, 700, INK);
