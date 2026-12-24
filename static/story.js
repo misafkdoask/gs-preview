@@ -91,6 +91,10 @@ async function start() {
     const side = felt({ color: EDGE[i] });
     const mesh = new THREE.Mesh(geo, [side, side, side, side, face, CARD ? new THREE.MeshStandardMaterial({ map: backMap, roughness: FLIP === 'foil' ? 0.55 : 0.85, bumpMap: FLIP === 'emboss' ? backMap : null, bumpScale: 2.2 }) : felt({ map: backMap })]);
     mesh.userData.i = i;
+    // Felts lie over one another like a stack, never through one another: the tiles are convex boxes, so
+    // they are drawn back to front without the depth test (renderOrder follows z every frame). With the
+    // depth test the tilted, swaying tiles cut into each other and their edges flickered (user 24.12).
+    mesh.material.forEach((mt) => { mt.depthTest = false; mt.depthWrite = false; });
     scene.add(mesh);
     return { mesh, i, mats: { face, back: mesh.material[5] }, backMap, cur: null, from: null, to: null, t0: 0, dur: 1100, entry: false, hov: 0, flip: 0, flipT: 0, broken: false, dragging: false };
   });
@@ -106,7 +110,7 @@ async function start() {
     { dy: -0.02, z: 0.44, rx: 0.04, ry: -0.05 },
     { dy: 0.02, z: 0.66, rx: -0.03, ry: -0.14 },
   ];
-  const STEP = 0.467;                                  // centre spacing as a share of a diamond's width, as on the cover
+  const STEP = 0.467;                                  // centre spacing as a share of a diamond's width, as on the cover (gaps tried 24.12 and rejected: the overlap is the effect)
   const QUAD = [[-0.5, 0], [0, 0.5], [0, -0.5], [0.5, 0]];
   // turn: 0 shows the glazed pattern, PI shows the back with the chapter's key point
   function arrangement(k) {
@@ -121,13 +125,13 @@ async function start() {
         return HERO.map((c, j) => ({ x: (j - 1.5) * STEP * dg, y: c.dy * s, z: c.z, s, rx: c.rx * 0.6, ry: c.ry * 0.6, turn: 0, sq: 0, focus: false }));
       }
       if (k >= 1 && k <= 4) {
-        const f = k - 1, S = VIS_H * 0.7;
+        const f = k - 1, S = VIS_H * 0.6;
         let n = 0;
         return [0, 1, 2, 3].map((j) => {
-          const shift = (1.6 + 2 * 2.0 + 0.7) / 2;           // centre the card with the three small tiles beside it
+          const shift = (1.9 + 2 * 2.5 + 0.9) / 2;           // centre the card with the three small tiles beside it
           if (j === f) return { x: -shift, y: 0, z: 0.4, s: S, rx: 0.02, ry: -0.04, turn: Math.PI, sq: 1, focus: true };
           const o = n++;
-          return { x: S / 2 + 1.6 + o * 2.0 - shift, y: 0.1, z: 0, s: 0.95, rx: 0, ry: 0, turn: 0, sq: 0, focus: false };
+          return { x: S / 2 + 1.9 + o * 2.5 - shift, y: 0.1, z: 0, s: 1.35, rx: 0, ry: 0, turn: 0, sq: 0, focus: false };
         });
       }
       const s = VIS_H * 0.27, D = s * Math.SQRT2 * 1.004;
@@ -147,13 +151,13 @@ async function start() {
         // on its back reads level and at full width
         if (j === f) {
           return wideShort
-            ? { x: -visW * 0.1, y: 0, z: 0.3, s: VIS_H * 0.5, rx: 0.03, ry: -0.06, turn: Math.PI, sq: 1, focus: true }
-            : { x: 0, y: 0.28 * g, z: 0.5, s: 1.7 * g, rx: 0.03, ry: -0.06, turn: Math.PI, sq: 1, focus: true };
+            ? { x: -visW * 0.1, y: 0, z: 0.3, s: VIS_H * 0.45, rx: 0.03, ry: -0.06, turn: Math.PI, sq: 1, focus: true }
+            : { x: 0, y: 0.32 * g, z: 0.5, s: 1.5 * g, rx: 0.03, ry: -0.06, turn: Math.PI, sq: 1, focus: true };
         }
         const o = n++;
         return wideShort
-          ? { x: visW / 2 - 1.0, y: 1.25 - o * 1.25, z: 0, s: 0.55, rx: 0, ry: 0, turn: 0, sq: 0, focus: false }
-          : { x: (j - 1.5) * 0.95 * g, y: -2.45 * g, z: 0, s: 0.5 * g, rx: 0, ry: 0, turn: 0, sq: 0, focus: false };
+          ? { x: visW / 2 - 1.25, y: 1.3 - o * 1.3, z: 0, s: 0.66, rx: 0, ry: 0, turn: 0, sq: 0, focus: false }
+          : { x: (j - 1.5) * 1.1 * g, y: -2.3 * g, z: 0, s: 0.62 * g, rx: 0, ry: 0, turn: 0, sq: 0, focus: false };
       });
     }
     const s = (wideShort ? 1.3 : 1.12 * g), D = s * Math.SQRT2 * 1.004;   // four diamonds close into one: only the seams between them show
@@ -522,7 +526,7 @@ async function start() {
   function hint(s) { hintEl.textContent = s; hintEl.classList.toggle('is-on', !!s); }
 
   // Names under the small tiles: the other chapters, so a small tile reads as a way there
-  const NAMES_RU = EN ? ['Structure', 'Markets', 'Terms', 'Safety'] : ['Структура', 'Инструменты', 'Условия', 'Сохранность'];
+  const NAMES_RU = EN ? ['Structure', 'Markets', 'Safety', 'Partners'] : ['Структура', 'Рынки', 'Сохранность', 'Партнёрам'];   // four chapters approved 24.12
   const tl = NAMES_RU.map((s) => { const p = document.createElement('p'); p.className = 'st__tl'; p.setAttribute('aria-hidden', 'true'); p.textContent = s; panel.appendChild(p); return p; });
   const pv = new THREE.Vector3();
   function placeNames(now) {
@@ -575,6 +579,7 @@ async function start() {
         const m = t.mesh;
         m.position.set(nx, ny, DRAG_Z);
         m.scale.setScalar(drag.s * 1.04);
+        m.renderOrder = 100000;                              // the dragged felt is held above the rest
         qa.setFromEuler(eu.set(drag.rx, drag.ry, (Math.PI / 4) * (1 - (b.sq || 0))));
         qy.setFromAxisAngle(Y, b.turn + t.flip * Math.PI);
         m.quaternion.copy(qy).multiply(qa);
@@ -611,6 +616,7 @@ async function start() {
       // hover: the tile rises a little within its own layer; moving it toward the reader made it pass through the tile lying over it
       const lift = t.hov * Math.min(b.s, 1.2) * 0.07;
       m.position.set(b.x, b.y + bob * 0.4 + lift, b.z + arc + bob);
+      m.renderOrder = Math.round(m.position.z * 1000) + i;   // back to front: the nearer felt always covers the one behind
       const grow = 1 + t.hov * 0.035;
       m.scale.set(b.s * grow, b.s * grow, b.s);   // wider, not thicker: the depth stays clear of the neighbours
       qa.setFromEuler(eu.set(rx, ry, (Math.PI / 4) * (1 - b.sq)));
@@ -749,36 +755,37 @@ function backCanvas(i, N, plain = false, img = null) {
     g.restore();
   };
 
-  // Few, large elements: the tile is read in a glance, the full sentence stays on the left.
-  const bullets = (list) => list.forEach((w, k) => {
-    const y = 70 + k * 64, x = -250;
-    mark(x, y, 12, ACC, null);
-    g.save(); g.textAlign = 'left';
-    g.font = '500 ' + Math.round(38 * u) + 'px Montserrat, Arial, sans-serif';
+  // Few, large elements. The tile no longer repeats the chapter title: the heading next to it already
+  // says it (user 24.12), so the back carries the chapter name and three key points only.
+  const bullets = (list) => {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
-    g.fillStyle = MUTED; g.fillText(w, (x + 40) * u, y * u);
-    g.restore();
-  });
-  if (i === 0) {            // structuring of capital and assets: what few competitors do
-    label(L('СТРУКТУРА', 'STRUCTURE'), -250);
-    text(L('Стратегия', 'A strategy'), -150, 80, 700, INK);
-    text(L('под ваш капитал', 'for your capital'), -60, 66, 700, ACC);
-    bullets(EN ? ['countries and currencies', 'accounts and custodians', 'a portfolio to fit'] : ['страны и валюты', 'счета и хранение', 'портфель под структуру']);
-  } else if (i === 1) {     // markets and private deals through partners in four countries (variant A, 16.12)
-    label(L('ИНСТРУМЕНТЫ', 'MARKETS'), -250);
-    text(L('Мировые рынки', 'Global markets'), -150, 74, 700, INK);
-    text(L('и сделки вне рынка', 'and off-market deals'), -60, 62, 700, ACC);
-    bullets(EN ? ['partners worldwide', 'pre-IPO and private equity', 'structured notes'] : ['партнёры по всему миру', 'pre-IPO и private equity', 'структурные ноты']);
-  } else if (i === 2) {     // transparent terms (variant A, 16.12)
-    label(L('УСЛОВИЯ', 'TERMS'), -250);
-    text(L('Прозрачные', 'Transparent'), -150, 80, 700, INK);
-    text(L('условия', 'terms'), -60, 80, 700, ACC);
-    bullets(EN ? ['1% a year for management', '10% of the growth', 'all costs in the report'] : ['1% в год за управление', '10% от прироста', 'расходы видны в отчётах']);
-  } else if (i === 3) {     // assets stay the client's, not on our balance sheet
-    label(L('СОХРАННОСТЬ', 'SAFETY'), -250);
-    text(L('Активы', 'Your assets'), -150, 80, 700, INK);
-    text(L('принадлежат вам', 'stay yours'), -60, 66, 700, ACC);
-    bullets(EN ? ['held apart from the company', 'not on our balance sheet', 'under AIFC rules'] : ['отдельно от компании', 'не на нашем балансе', 'по правилам МФЦА']);
+    const maxW = 560 * u;                              // one size for all three points: the longest one sets it
+    g.font = '600 ' + Math.round(56 * u) + 'px Montserrat, Arial, sans-serif';
+    const widest = Math.max(...list.map((w) => g.measureText(w).width));
+    const size = Math.floor(56 * u * Math.min(1, maxW / widest));
+    list.forEach((w, k) => {
+      const y = -60 + k * 125, x = -262;
+      mark(x, y, 15, ACC, null);
+      g.save(); g.textAlign = 'left';
+      g.font = '600 ' + size + 'px Montserrat, Arial, sans-serif';
+      g.fillStyle = INK; g.fillText(w, (x + 46) * u, y * u);
+      g.restore();
+    });
+  };
+  const head = (s) => { label(s, -250); g.save(); g.strokeStyle = LINE; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(-60 * u, -205 * u); g.lineTo(60 * u, -205 * u); g.stroke(); g.restore(); };
+  // Four chapters approved by the user 24.12: three for the client, one for partners.
+  if (i === 0) {            // structure first, then the portfolio
+    head(L('СТРУКТУРА', 'STRUCTURE'));
+    bullets(EN ? ['a review of your capital', 'how ownership is set up', 'a portfolio for your goals'] : ['разбор структуры капитала', 'как устроено владение', 'портфель под ваши цели']);
+  } else if (i === 1) {     // global markets and private deals, through partners
+    head(L('РЫНКИ', 'MARKETS'));
+    bullets(EN ? ['global exchanges', 'pre-IPO', 'private markets'] : ['мировые биржи', 'pre-IPO', 'private markets']);
+  } else if (i === 2) {     // assets stay the client's
+    head(L('СОХРАННОСТЬ', 'SAFETY'));
+    bullets(EN ? ['not on our balance sheet', 'unlike a bank deposit', 'under AIFC rules'] : ['не на нашем балансе', 'в отличие от вклада', 'по правилам МФЦА']);
+  } else if (i === 3) {     // partner programme
+    head(L('ПАРТНЁРАМ', 'PARTNERS'));
+    bullets(EN ? ["50% of the client's fees", 'quarterly payouts', 'we run the portfolio'] : ['50% от комиссий клиента', 'выплаты каждый квартал', 'портфель ведём мы']);
   }
   g.restore();
   return c;

@@ -332,6 +332,21 @@
   var formWrap = document.querySelector('.form');
   // a page with its own form (partners): links to the homepage form lead to this one instead (16.12)
   if (formWrap && document.getElementById('contact')) document.querySelectorAll('a[href$="#contact"]').forEach(function (a) { if (a.getAttribute('href') !== '#contact') a.setAttribute('href', '#contact'); });
+  // inner pages (clients, approach, fees, about): the form is folded and opens in place on a "#contact" link (23.12)
+  var fold = document.querySelector('#contact.contact--fold');
+  if (fold) {
+    var openFold = function (scroll) {
+      if (fold.hidden) { fold.hidden = false; fold.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('is-in'); }); }
+      if (scroll) fold.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#contact"]');
+      if (!a) return;
+      e.preventDefault(); openFold(true);
+      if (history.replaceState) history.replaceState(null, '', '#contact');
+    });
+    if (location.hash === '#contact') openFold(true);
+  }
   if (formWrap) initForm(formWrap);
 
   function initForm(wrap) {

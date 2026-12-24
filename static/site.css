@@ -723,3 +723,38 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 .psec.dark .approach { display: grid; gap: 40px; }
 @media (min-width: 960px) { .psec.dark .approach { grid-template-columns: 5fr 6fr; gap: 80px; align-items: center; } }
 .fig { margin: 0 0 6px; font-size: clamp(56px, 6vw, 80px); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--accent-ink); }
+/* about: team of six, 2 / 3 per row */
+.team.team--6 { margin-top: 40px; }
+.team--6 .person { margin: 0; }
+@media (min-width: 768px) { .team.team--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 24px; } }
+@media (min-width: 1100px) { .team.team--6 { max-width: 960px; } }
+/* team without photos: white cards with a garnet top line */
+.team--text .person { background: var(--paper); border-top: 2px solid var(--accent); padding: 20px 20px 22px; }
+.team--text .person__name { font-size: 17px; margin-bottom: 6px; }
+.team--text .person__role { font-size: 14.5px; line-height: 1.4; }
+@media (max-width: 479px) { .team.team--6.team--text { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+/* insights: article cards (placeholders for now) */
+.posts { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 16px; }
+.post { background: var(--paper); border-top: 2px solid var(--accent); padding: 22px 22px 24px; }
+.post__meta { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.post__soon { color: var(--accent-ink); }
+.post .h3 { margin: 0 0 8px; }
+.post p:last-child { margin: 0; color: var(--muted); font-size: 15px; }
+@media (min-width: 768px) { .posts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* homepage: licence as a quiet strip */
+.lstrip { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; padding: 18px 0; border-top: 1px solid rgba(37, 40, 45, .14); border-bottom: 1px solid rgba(37, 40, 45, .14); margin-bottom: 48px; }
+.lstrip p { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.lstrip__items { font-size: 14.5px; color: var(--ink); }
+.lstrip__items > span + span::before { content: '·'; margin-right: 22px; color: var(--muted); }
+.lstrip__links .link { font-size: 14.5px; padding: 0; }
+@media (max-width: 639px) { .lstrip__items { flex-direction: column; } .lstrip__items > span + span::before { content: none; } }
+.contact--fold[hidden] { display: none !important; }
+/* about: brand cards with an ornament fragment */
+.pcard--orn .pcard__orn { display: block; width: 72px; height: 72px; margin: 0 0 18px; object-fit: contain; }
+@media (min-width: 1100px) { .perks.perks--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* homepage: nine logos as in the agent deck V4 (23.12) */
+.logos.logos--9 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 639px) { .logos.logos--9 .logos__img img { max-width: 88%; height: auto; max-height: 34px; margin-block: 0 !important; } }
+/* homepage "How we work": service and fees under the steps (24.12) */
+.how__cards { margin-top: 40px; }
+@media (min-width: 768px) { .how__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
