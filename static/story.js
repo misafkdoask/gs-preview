@@ -757,11 +757,23 @@ function backCanvas(i, N, plain = false, img = null) {
 
   // Few, large elements. The tile no longer repeats the chapter title: the heading next to it already
   // says it (user 24.12), so the back carries the chapter name and three key points only.
+  // Key points: whole, clear statements (user 24.12: no fragments, no agent pay on the client's screen).
+  const POINTS = EN ? [
+    ['We review your capital', 'We consider how you own it', 'A portfolio for your goals'],
+    ['Access to global markets', 'Pre-IPO deals', 'Private markets'],
+    ['Your assets stay yours', 'Held apart from the company', 'Supervised by the AFSA'],
+    ['The client stays with you', 'A solution for your clients', 'Clear partnership terms'],
+  ] : [
+    ['Разбираем структуру капитала', 'Учитываем форму владения', 'Портфель под ваши цели'],
+    ['Доступ к мировым рынкам', 'Участие в pre-IPO', 'Инвестиции в private markets'],
+    ['Активы остаются вашими', 'Учёт отдельно от компании', 'Под надзором AFSA'],
+    ['Клиент остаётся за вами', 'Решение для ваших клиентов', 'Понятные условия партнёрства'],
+  ];
   const bullets = (list) => {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
-    const maxW = 560 * u;                              // one size for all three points: the longest one sets it
+    const maxW = 585 * u;                              // one size on every tile: the widest point of all four sets it
     g.font = '600 ' + Math.round(56 * u) + 'px Montserrat, Arial, sans-serif';
-    const widest = Math.max(...list.map((w) => g.measureText(w).width));
+    const widest = Math.max(...POINTS.flat().map((w) => g.measureText(w).width));
     const size = Math.floor(56 * u * Math.min(1, maxW / widest));
     list.forEach((w, k) => {
       const y = -60 + k * 125, x = -262;
@@ -774,19 +786,8 @@ function backCanvas(i, N, plain = false, img = null) {
   };
   const head = (s) => { label(s, -250); g.save(); g.strokeStyle = LINE; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(-60 * u, -205 * u); g.lineTo(60 * u, -205 * u); g.stroke(); g.restore(); };
   // Four chapters approved by the user 24.12: three for the client, one for partners.
-  if (i === 0) {            // structure first, then the portfolio
-    head(L('СТРУКТУРА', 'STRUCTURE'));
-    bullets(EN ? ['a review of your capital', 'how ownership is set up', 'a portfolio for your goals'] : ['разбор структуры капитала', 'как устроено владение', 'портфель под ваши цели']);
-  } else if (i === 1) {     // global markets and private deals, through partners
-    head(L('РЫНКИ', 'MARKETS'));
-    bullets(EN ? ['global exchanges', 'pre-IPO', 'private markets'] : ['мировые биржи', 'pre-IPO', 'private markets']);
-  } else if (i === 2) {     // assets stay the client's
-    head(L('СОХРАННОСТЬ', 'SAFETY'));
-    bullets(EN ? ['not on our balance sheet', 'unlike a bank deposit', 'under AIFC rules'] : ['не на нашем балансе', 'в отличие от вклада', 'по правилам МФЦА']);
-  } else if (i === 3) {     // partner programme
-    head(L('ПАРТНЁРАМ', 'PARTNERS'));
-    bullets(EN ? ["50% of the client's fees", 'quarterly payouts', 'we run the portfolio'] : ['50% от комиссий клиента', 'выплаты каждый квартал', 'портфель ведём мы']);
-  }
+  const HEADS = [L('СТРУКТУРА', 'STRUCTURE'), L('РЫНКИ', 'MARKETS'), L('СОХРАННОСТЬ', 'SAFETY'), L('ПАРТНЁРАМ', 'PARTNERS')];
+  if (i >= 0 && i < 4) { head(HEADS[i]); bullets(POINTS[i]); }
   g.restore();
   return c;
 }
