@@ -747,7 +747,7 @@ function backCanvas(i, N, plain = false, img = null) {
     g.fillStyle = color;
     g.fillText(s, x * u, y * u);
   };
-  const label = (s, y) => text(s, y, 40, 600, DARK ? GOLD : MUTED, 7);
+  const label = (s, y) => text(s, y, 52, 600, DARK ? GOLD : MUTED, 8);
   const mark = (x, y, r, fill, stroke) => {           // small diamond
     g.save(); g.translate(x * u, y * u); g.rotate(Math.PI / 4);
     if (fill) { g.fillStyle = fill; g.fillRect(-r * u, -r * u, 2 * r * u, 2 * r * u); }
@@ -762,29 +762,60 @@ function backCanvas(i, N, plain = false, img = null) {
     ['We review your capital', 'We consider how you own it', 'A portfolio for your goals'],
     ['Access to global markets', 'Pre-IPO deals', 'Private markets'],
     ['Your assets stay yours', 'Held apart from the company', 'Supervised by the AFSA'],
-    ['The client stays with you', 'A solution for your clients', 'Clear partnership terms'],
+    ['The client stays with you', 'We take on the back office', 'Sales materials'],
   ] : [
     ['Разбираем структуру капитала', 'Учитываем форму владения', 'Портфель под ваши цели'],
     ['Доступ к мировым рынкам', 'Участие в pre-IPO', 'Инвестиции в private markets'],
     ['Активы остаются вашими', 'Учёт отдельно от компании', 'Под надзором AFSA'],
-    ['Клиент остаётся за вами', 'Решение для ваших клиентов', 'Понятные условия партнёрства'],
+    ['Клиент остаётся за вами', 'Бэк-офис берём на себя', 'Материалы для продаж'],
   ];
+  // Large type on every tile (user 24.12: the points were too small). One size everywhere; a long point
+  // wraps onto a second line instead of shrinking the type.
+  const PT = 48, LH = 58, GAP = 36, maxW = 560;
+  // A point that does not fit breaks into two balanced lines; a line never ends on a short preposition.
+  const SHORT = /^(в|во|к|ко|с|со|у|о|об|от|по|под|для|из|за|на|и|а|но|the|a|of|to|in|on|for|and)$/i;
+  const wrap = (w) => {
+    if (g.measureText(w).width <= maxW * u) return [w];
+    const words = w.split(' ');
+    let best = null;
+    for (let k = 1; k < words.length; k++) {
+      if (SHORT.test(words[k - 1])) continue;
+      const l1 = words.slice(0, k).join(' '), l2 = words.slice(k).join(' ');
+      const w1 = g.measureText(l1).width, w2 = g.measureText(l2).width;
+      if (Math.max(w1, w2) > maxW * u) continue;
+      const d = Math.abs(w1 - w2) + (w2 < w1 ? 0.1 * w1 : 0);   // a lone short last word reads a little worse than a short first line
+      if (!best || d < best.d) best = { d, lines: [l1, l2] };
+    }
+    if (best) return best.lines;
+    const lines = []; let line = '';                     // fallback: plain greedy wrap, never past the border
+    words.forEach((word) => {
+      const t = line ? line + ' ' + word : word;
+      if (line && g.measureText(t).width > maxW * u) {
+        const ws = line.split(' ');
+        if (ws.length > 1 && SHORT.test(ws[ws.length - 1])) { const p = ws.pop(); lines.push(ws.join(' ')); line = p + ' ' + word; }   // the preposition moves down with its word
+        else { lines.push(line); line = word; }
+      } else line = t;
+    });
+    if (line) lines.push(line);
+    return lines;
+  };
   const bullets = (list) => {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
-    const maxW = 585 * u;                              // one size on every tile: the widest point of all four sets it
-    g.font = '600 ' + Math.round(56 * u) + 'px Montserrat, Arial, sans-serif';
-    const widest = Math.max(...POINTS.flat().map((w) => g.measureText(w).width));
-    const size = Math.floor(56 * u * Math.min(1, maxW / widest));
-    list.forEach((w, k) => {
-      const y = -60 + k * 125, x = -262;
-      mark(x, y, 15, ACC, null);
-      g.save(); g.textAlign = 'left';
-      g.font = '600 ' + size + 'px Montserrat, Arial, sans-serif';
-      g.fillStyle = INK; g.fillText(w, (x + 46) * u, y * u);
+    g.font = '600 ' + Math.round(PT * u) + 'px Montserrat, Arial, sans-serif';
+    const blocks = list.map(wrap);
+    const total = blocks.reduce((h, l) => h + l.length * LH, 0) + GAP * (blocks.length - 1);
+    let y = 85 - total / 2 + LH / 2;                  // the block sits centred under the chapter name
+    const x = -262;
+    blocks.forEach((lines) => {
+      mark(x, y, 16, ACC, null);
+      g.save(); g.textAlign = 'left'; g.fillStyle = INK;
+      g.font = '600 ' + Math.round(PT * u) + 'px Montserrat, Arial, sans-serif';
+      lines.forEach((ln, k) => g.fillText(ln, (x + 48) * u, (y + k * LH) * u));
       g.restore();
+      y += lines.length * LH + GAP;
     });
   };
-  const head = (s) => { label(s, -250); g.save(); g.strokeStyle = LINE; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(-60 * u, -205 * u); g.lineTo(60 * u, -205 * u); g.stroke(); g.restore(); };
+  const head = (s) => { label(s, -270); g.save(); g.strokeStyle = LINE; g.lineWidth = 2.5 * u; g.beginPath(); g.moveTo(-70 * u, -215 * u); g.lineTo(70 * u, -215 * u); g.stroke(); g.restore(); };
   // Four chapters approved by the user 24.12: three for the client, one for partners.
   const HEADS = [L('СТРУКТУРА', 'STRUCTURE'), L('РЫНКИ', 'MARKETS'), L('СОХРАННОСТЬ', 'SAFETY'), L('ПАРТНЁРАМ', 'PARTNERS')];
   if (i >= 0 && i < 4) { head(HEADS[i]); bullets(POINTS[i]); }
