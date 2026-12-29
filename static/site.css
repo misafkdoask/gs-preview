@@ -818,3 +818,24 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
   .team--text .person__role { font-size: 13px; }
   .team--lead .person--lead .person__photo { max-width: 200px; }
 }
+/* the logo never shrinks in the header (29.12: it collapsed to 0 when the cabinet button appeared) */
+.header .logo, .header .logo svg { flex: none; }
+.header .nav { min-width: 0; }
+/* header budget (29.12): everything fits without overlap.
+   >=1600 all; 1500-1599 no social icons; 1100-1499 compact menu, cabinet as an icon button */
+.header .nav { flex: none; }
+@media (max-width: 1599px) { .header .hsoc { display: none !important; } }
+@media (min-width: 1600px) { .header .hsoc { display: inline-flex; } }
+@media (min-width: 1100px) and (max-width: 1799px) { .logo__tag { display: none !important; } }
+@media (min-width: 1100px) and (max-width: 1499px) {
+  .nav a { padding: 10px 8px; font-size: 14px; }
+  .header .container { gap: 14px; }
+  .header .hcab { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; font-size: 0; border-radius: 50%; }
+  .header .hcab::before { content: ''; width: 18px; height: 18px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-7 8-7s8 3 8 7'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-7 8-7s8 3 8 7'/%3E%3C/svg%3E") center / contain no-repeat; }
+}
+.header .hcab, .header .lang--desktop, .header__cta { flex: none; }
+@media (min-width: 1600px) { .header .container { gap: 18px; } .hsoc { gap: 2px; } }
+@media (min-width: 1100px) and (max-width: 2099px) { .logo__tag { display: none !important; } }
+@media (min-width: 1100px) and (max-width: 1239px) { .nav a { padding: 10px 6px; font-size: 13.5px; } .header .container { gap: 10px; } .header .logo svg { width: 150px; } }
