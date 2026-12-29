@@ -111,7 +111,7 @@ async function start() {
   const SNOW = snowQ ? snowQ === '1' : !RM && snowDay;   // ?snow=1 shows it even with reduced motion, for checking only
   const SNOW_TAN = Math.tan((15 * Math.PI) / 180);
   const NB = 160, CAP = 0.14;                            // drift columns across the panel; the highest drift, in panel units (about 7% of its height)
-  const snow = { layers: [], bins: new Float32Array(NB), A: new Float32Array(NB), grain: new Float32Array(NB), drift: null };
+  const snow = { layers: [], bins: new Float32Array(NB), A: new Float32Array(NB), grain: new Float32Array(NB), grow: new Float32Array(NB), drift: null };
   const binOf = (u) => clamp(Math.round(((u + 1) / 2) * (NB - 1)), 0, NB - 1);
   function flakeCanvas() {
     // a six-armed flake with two pairs of side branches on each arm, white on transparent
@@ -199,16 +199,16 @@ async function start() {
     scene.add(drift);
     snow.drift = drift;
   }
-  function deposit(u) {                                  // a landed flake adds a soft little bump to the drift
-    const c = binOf(u), { A, bins } = snow;
-    for (let i = Math.max(0, c - 10); i <= Math.min(NB - 1, c + 10); i++) { const d = (i - c) / 4; bins[i] = Math.min(Math.max(bins[i], CAP * A[i]), bins[i] + 0.004 * Math.exp(-d * d)); }
+  function deposit(u) {                                  // one landed flake adds a good handful: an empty drift fills in well under a minute (owner 29.12)
+    const c = binOf(u), { A, grow } = snow;
+    for (let i = Math.max(0, c - 16); i <= Math.min(NB - 1, c + 16); i++) { const d = (i - c) / 6; grow[i] += 0.1 * A[i] * Math.exp(-d * d); }
   }
   function overDrift(u, v) { const h = SNOW ? snow.bins[binOf(u)] : 0; return h > 0.012 && v < -1 + h + 0.04 && v > -1.02; }
   function burst(u, v) {                                 // a click on a drift: its snow flies up and swirls down again
     if (!overDrift(u, v)) return false;
     const c = binOf(u), { bins } = snow;
     let mass = 0;
-    for (let i = Math.max(0, c - 16); i <= Math.min(NB - 1, c + 16); i++) { const d = (i - c) / 10, take = bins[i] * 0.9 * Math.exp(-d * d); mass += take; bins[i] -= take; }
+    for (let i = Math.max(0, c - 16); i <= Math.min(NB - 1, c + 16); i++) { const d = (i - c) / 10, take = bins[i] * 0.9 * Math.exp(-d * d); mass += take; bins[i] -= take; snow.grow[i] = 0; }
     let n = clamp(Math.round(mass * 50), 8, 45);
     const ly = snow.layers.find((l) => l.spare);
     for (const p of ly.f) {
@@ -242,7 +242,7 @@ async function start() {
           const b = binOf(p.u);
           if (!p.rolled && p.vy < 0 && p.v <= -1 + bins[b]) {          // touches the snow line: sticks where drifts gather
             p.rolled = true;
-            if (Math.random() < A[b] * 0.9 && bins[b] < CAP * A[b]) { deposit(p.u); p.state = 'melt'; p.v = -1 + bins[b] * 0.85; }
+            if (A[b] > 0.1 && Math.random() < A[b] * 2.5 && bins[b] < CAP * A[b]) { deposit(p.u); p.state = 'melt'; p.v = -1 + bins[b] * 0.85; }
           }
           if (p.v < -1.08) { if (p.base) spawn(p, 1.08); else { p.state = 'dead'; p.a = 0; } }
         }
@@ -253,6 +253,8 @@ async function start() {
       const at = ly.pts.geometry.attributes;
       at.position.needsUpdate = at.aRot.needsUpdate = at.aAlpha.needsUpdate = true;
     }
+    const kg = 1 - Math.exp(-dt * 5), { grow } = snow;   // the handful settles over half a second instead of jumping
+    for (let i = 0; i < NB; i++) { if (grow[i] > 1e-5) { const add = grow[i] * kg; grow[i] -= add; bins[i] = Math.min(Math.max(bins[i], CAP * A[i]), bins[i] + add); } }
     const d = snow.drift;
     if (!d) return;
     d.material.opacity = 0.94 * fade;
