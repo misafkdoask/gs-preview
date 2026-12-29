@@ -758,3 +758,46 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 /* homepage "How we work": service and fees under the steps (24.12) */
 .how__cards { margin-top: 40px; }
 @media (min-width: 768px) { .how__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* header: socials as icons and the client cabinet button (24.12); footer socials spaced */
+.footer__social { display: inline-flex; gap: 18px; }
+.hsoc { display: none; align-items: center; gap: 6px; }
+.hsoc a { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; color: var(--muted); border-radius: 50%; transition: color .2s, background .2s; }
+.hsoc a:hover, .hsoc a:focus-visible { color: var(--ink); background: rgba(37, 40, 45, .06); }
+.hsoc svg { width: 18px; height: 18px; }
+.hcab { display: none; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--ink); padding: 9px 14px; border: 1px solid var(--line-strong); white-space: nowrap; }
+.hcab:hover, .hcab:focus-visible { border-color: var(--ink); }
+@media (min-width: 1200px) { .header .hcab { display: inline-block; } }
+@media (min-width: 1440px) { .header .hsoc { display: inline-flex; } }
+@media (min-width: 1100px) and (max-width: 1599px) { .logo__tag { display: none !important; } }
+.mnav__extra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 18px; }
+.mnav__extra .hsoc, .mnav__extra .hcab { display: inline-flex; }
+/* about page rework (29.12): founder card, team 3 / 2 / 1, licence and office links, carpet strip */
+.team.team--lead { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 40px; }
+.team.team--lead + .team.team--6 { margin-top: 16px; }
+.team--lead .person--lead { margin: 0; padding: 26px 24px 28px; }
+.team--lead .person--lead .person__name { font-size: 22px; margin-bottom: 6px; }
+.team--lead .person--lead .person__role { font-size: 16px; }
+@media (min-width: 768px) {
+  .team.team--lead { grid-template-columns: minmax(0, 1fr); }
+  .team.team--lead + .team.team--6 { margin-top: 24px; }
+  .team.team--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .team--lead .person--lead { padding: 30px 28px 32px; }
+  .team--lead .person--lead .person__name { font-size: 26px; }
+  .team--lead .person--lead .person__role { font-size: 17px; }
+}
+@media (min-width: 1024px) {
+  .team.team--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .team.team--lead { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; max-width: 960px; }
+  .team--lead .person--lead { grid-column: span 2; }
+}
+.facts__addr { font-style: normal; }
+.facts__addr a { color: var(--accent-ink); }
+.licence__links { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.carpets { list-style: none; margin: 0 0 40px; padding: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; max-width: 720px; }
+.carpets li { min-width: 0; }
+.carpets img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+@media (min-width: 768px) { .carpets { gap: 14px; margin-bottom: 48px; } }
+/* clients page: "What we invest in" facts under the cards, compact client criteria (29.12) */
+.invest__facts { margin-top: 32px; }
+.faq.crit { max-width: 44em; }
+.crit__note { margin: 16px 0 0; max-width: 44em; }

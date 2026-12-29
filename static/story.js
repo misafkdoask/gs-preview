@@ -703,7 +703,7 @@ function backCanvas(i, N, plain = false, img = null) {
     const orn = img ? tileCanvas(img, N) : null;
     if (orn && FLIP === 'emboss') {              // the tile's own ornament pressed into the card, tone on tone (foil stays a clean graphite card, user 03.12)
       g.save();
-      g.globalAlpha = DARK ? 0.06 : 0.07;
+      g.globalAlpha = DARK ? 0.06 : 0.1;   // emboss chosen by the user 24.12: a little more visible
       g.filter = DARK ? 'grayscale(1) brightness(2.2)' : 'grayscale(1) contrast(1.6)';
       g.globalCompositeOperation = DARK ? 'screen' : 'multiply';
       g.drawImage(orn, 0, 0, N, N);
@@ -761,12 +761,12 @@ function backCanvas(i, N, plain = false, img = null) {
   const POINTS = EN ? [
     ['We review your capital', 'We consider how you own it', 'A portfolio for your goals'],
     ['Access to global markets', 'Pre-IPO deals', 'Private markets'],
-    ['Your assets stay yours', 'Held apart from the company', 'Supervised by the AFSA'],
+    ['Your assets stay yours', 'Segregated asset records', 'Supervised by the AFSA'],
     ['The client stays with you', 'We take on the back office', 'Sales materials'],
   ] : [
     ['Разбираем структуру капитала', 'Учитываем форму владения', 'Портфель под ваши цели'],
     ['Доступ к мировым рынкам', 'Участие в pre-IPO', 'Инвестиции в private markets'],
-    ['Активы остаются вашими', 'Учёт отдельно от компании', 'Под надзором AFSA'],
+    ['Активы остаются вашими', 'Раздельный учёт активов', 'Под надзором AFSA'],
     ['Клиент остаётся за вами', 'Бэк-офис берём на себя', 'Материалы для продаж'],
   ];
   // Large type on every tile (user 24.12: the points were too small). One size everywhere; a long point

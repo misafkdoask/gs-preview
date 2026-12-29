@@ -367,6 +367,7 @@
       if (hint) hint.innerHTML = tpl ? tpl.innerHTML : '';
     }
     function needs() {
+      if (!channels.length) return { email: true, phone: false };   // 24.12: no channel switch; email is required, the phone/WhatsApp/Telegram field is free
       var ch = val('channel'), email = f.elements.email.value.trim(), phone = f.elements.phone.value.trim();
       if (ch === 'email') return { email: true, phone: false };
       if (ch) return { email: false, phone: true };
