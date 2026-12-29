@@ -175,7 +175,7 @@ async function start() {
       }
       snow.layers.push({ pts, pos, rot, alpha, f, op, spare: spare > 0 });
     });
-    // Snow lies along the whole bottom edge, unevenly, with six to nine bigger drifts here and there (owner 29.12); a good part of it is there from the start
+    // Snow lies along the whole bottom edge, unevenly, with six to nine bigger drifts here and there (owner 29.12); only a thin layer at the start, so the visitor sees it pile up (owner 29.12)
     const { A, bins, grain } = snow;
     // u is a share of the panel width, so on a narrow phone panel the same drift would turn into a spike: widen it there
     const ks = clamp(3.6 / Math.max(1, panel.clientWidth / Math.max(1, panel.clientHeight)), 1, 3);
@@ -187,7 +187,7 @@ async function start() {
       for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; A[i] = 1 - (1 - A[i]) * (1 - h * Math.exp(-(((u - c) / w) ** 2))); }   // a soft union, not max(): max() leaves a crease where a drift meets the layer
     }
     const f3 = (22 + Math.random() * 8) / ks, f4 = (37 + Math.random() * 10) / ks, q3 = Math.random() * 6.28, q4 = Math.random() * 6.28;
-    for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; bins[i] = CAP * A[i] * 0.65; grain[i] = 0.6 * Math.sin(u * f3 + q3) + 0.4 * Math.sin(u * f4 + q4); }   // grain: a gently uneven top, smooth waves, not noise
+    for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; bins[i] = CAP * A[i] * 0.15; grain[i] = 0.6 * Math.sin(u * f3 + q3) + 0.4 * Math.sin(u * f4 + q4); }   // grain: a gently uneven top, smooth waves, not noise
     // The drift itself: a soft white body with a feathered top edge, in front of the tiles at the bottom of the panel
     const dpos = new Float32Array(NB * 3 * 3), dcol = new Float32Array(NB * 3 * 4), idx = [];
     for (let i = 0; i < NB; i++) {
@@ -203,9 +203,9 @@ async function start() {
     scene.add(drift);
     snow.drift = drift;
   }
-  function deposit(u) {                                  // one landed flake adds a good handful: an empty drift fills in well under a minute (owner 29.12)
+  function deposit(u) {                                  // one landed flake adds a small handful: a drift fills in about a minute (owner 29.12: faster than at first, but not in seconds)
     const c = binOf(u), { A, grow } = snow;
-    for (let i = Math.max(0, c - 40); i <= Math.min(NB - 1, c + 40); i++) { const d = (i - c) / (6 * snow.ks); grow[i] += 0.2 * A[i] * Math.exp(-d * d); }
+    for (let i = Math.max(0, c - 40); i <= Math.min(NB - 1, c + 40); i++) { const d = (i - c) / (6 * snow.ks); grow[i] += 0.045 * A[i] * Math.exp(-d * d); }
   }
   function overDrift(u, v) { const h = SNOW ? snow.bins[binOf(u)] : 0; return h > 0.012 && v < -1 + h + 0.04 && v > -1.02; }
   function burst(u, v) {                                 // a click on a drift: its snow flies up and swirls down again
@@ -257,7 +257,7 @@ async function start() {
       const at = ly.pts.geometry.attributes;
       at.position.needsUpdate = at.aRot.needsUpdate = at.aAlpha.needsUpdate = true;
     }
-    const kg = 1 - Math.exp(-dt * 5), { grow } = snow;   // the handful settles over half a second instead of jumping
+    const kg = 1 - Math.exp(-dt * 1.2), { grow } = snow;   // each small handful settles over about two seconds: the drift grows smoothly, no jerks (owner 29.12)
     for (let i = 0; i < NB; i++) { if (grow[i] > 1e-5) { const add = grow[i] * kg, cap = CAP * A[i]; grow[i] -= add; if (bins[i] < cap) bins[i] += add * Math.min(1, (cap - bins[i]) / (cap * 0.35)); } }   // slows down softly near the top: no flat plateaus with sharp shoulders
     const d = snow.drift;
     if (!d) return;
