@@ -801,3 +801,4 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 .invest__facts { margin-top: 32px; }
 .faq.crit { max-width: 44em; }
 .crit__note { margin: 16px 0 0; max-width: 44em; }
+.hcab:not([href]) { cursor: default; }
