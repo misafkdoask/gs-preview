@@ -91,6 +91,7 @@
 .st__canvas.is-hover { cursor: grab; }
 .st__canvas.is-drag { cursor: grabbing; }
 .st__canvas.is-shard { cursor: pointer; }
+.st__canvas.is-snow { cursor: pointer; }   /* a drift: a click throws the snow up */
 .st__hint { position: absolute; z-index: 2; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font-size: 12.5px; letter-spacing: .02em; color: var(--on-dark-muted); opacity: 0; transition: opacity .5s; pointer-events: none; }
 .st__hint.is-on { opacity: 1; }
 @media (max-width: 767px) { .st__hint { display: none; } }

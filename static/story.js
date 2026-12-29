@@ -100,49 +100,169 @@ async function start() {
   });
 
   // ---------- New Year snow (owner 29.12) ----------
-  // A few slow flakes inside the graphite panel only, never over the rest of the page. Two thin layers:
-  // one behind the tiles, one in front, so the snow belongs to the scene. It turns itself on from 20 December
-  // to 14 January and off again without a new release; ?snow=1 / ?snow=0 force it for checking.
+  // Snowflakes inside the graphite panel only, never over the rest of the page. Two layers: one behind the tiles,
+  // one in front, so the snow belongs to the scene. Flakes that reach the bottom edge pile up into small drifts
+  // in a few random places; a click (tap) on a drift throws its snow up, and the flakes swirl down again.
+  // On from 20 December to 14 January, off again without a new release; ?snow=1 / ?snow=0 force it for checking.
   // Reduced motion: no snow. Phones get half as many flakes. The story loop already stops when the panel is off screen.
+  // Positions are in panel units: u from -1 (left) to 1 (right), v from -1 (bottom) to 1 (top), the same at every depth.
   const snowQ = (location.search.match(/[?&]snow=([01])/) || [])[1];
   const snowDay = (() => { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 20) || (m === 1 && day <= 14); })();
   const SNOW = snowQ ? snowQ === '1' : !RM && snowDay;   // ?snow=1 shows it even with reduced motion, for checking only
-  const snow = [];
+  const SNOW_TAN = Math.tan((15 * Math.PI) / 180);
+  const NB = 160, CAP = 0.14;                            // drift columns across the panel; the highest drift, in panel units (about 7% of its height)
+  const snow = { layers: [], bins: new Float32Array(NB), A: new Float32Array(NB), grain: new Float32Array(NB), drift: null };
+  const binOf = (u) => clamp(Math.round(((u + 1) / 2) * (NB - 1)), 0, NB - 1);
+  function flakeCanvas() {
+    // a six-armed flake with two pairs of side branches on each arm, white on transparent
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.translate(64, 64);
+    x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.shadowColor = 'rgba(255,255,255,0.8)'; x.shadowBlur = 5;
+    for (let a = 0; a < 6; a++) {
+      x.save(); x.rotate((a * Math.PI) / 3);
+      x.lineWidth = 7; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -54); x.stroke();
+      x.lineWidth = 5.5;
+      [[-24, 17], [-40, 12]].forEach(([y, l]) => { x.beginPath(); x.moveTo(-0.87 * l, y - 0.5 * l); x.lineTo(0, y); x.lineTo(0.87 * l, y - 0.5 * l); x.stroke(); });
+      x.restore();
+    }
+    x.beginPath(); x.arc(0, 0, 9, 0, 6.3); x.fill();
+    return c;
+  }
+  // Points with a size, turn and fade of their own: every flake spins slowly
+  const flakeMat = (map) => new THREE.ShaderMaterial({
+    uniforms: { map: { value: map }, uPr: { value: 1 }, uOp: { value: 0 } },
+    vertexShader: [
+      'attribute float aSize; attribute float aRot; attribute float aAlpha; uniform float uPr; varying float vRot; varying float vA;',
+      'void main() { vRot = aRot; vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uPr; }',
+    ].join(' '),
+    fragmentShader: [
+      'uniform sampler2D map; uniform float uOp; varying float vRot; varying float vA;',
+      'void main() { vec2 p = gl_PointCoord - 0.5; float c = cos(vRot), s = sin(vRot); p = mat2(c, -s, s, c) * p;',
+      'float a = texture2D(map, p + 0.5).a * vA * uOp; if (a < 0.01) discard; gl_FragColor = vec4(1.0, 0.985, 0.96, a); }',
+    ].join(' '),
+    transparent: true, depthTest: false, depthWrite: false,
+  });
+  function spawn(p, v) {
+    p.u = Math.random() * 2 - 1; p.v = v; p.sp = 0.035 + Math.random() * 0.035; p.vx = 0; p.vy = -p.sp;
+    p.ph = Math.random() * 6.28; p.fr = 0.25 + Math.random() * 0.35; p.am = 0.006 + Math.random() * 0.01;
+    p.r = Math.random() * 6.28; p.spin = (Math.random() - 0.5) * 0.7; p.state = 'fall'; p.rolled = false; p.a = 1;
+  }
   if (SNOW) {
-    const dot = document.createElement('canvas');
-    dot.width = dot.height = 64;
-    const dc = dot.getContext('2d'), gr = dc.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    dc.fillStyle = gr; dc.fillRect(0, 0, 64, 64);
-    const dotMap = new THREE.CanvasTexture(dot);
+    const map = new THREE.CanvasTexture(flakeCanvas());
     const few = matchMedia('(max-width: 759px)').matches ? 0.5 : 1;
-    // [count, nearest z, farthest z, size in CSS px, opacity, renderOrder]; the size is fixed in pixels, so the flakes look the same on a short or tall panel
-    [[Math.round(28 * few), -1.5, -5, 3.8, 0.55, -100000], [Math.round(12 * few), 2.2, 4.2, 5.6, 0.7, 200000]].forEach(([n, z0, z1, px, op, ro]) => {
-      const pos = new Float32Array(n * 3), f = [];
-      for (let k = 0; k < n; k++) f.push({ u: Math.random() * 2 - 1, v: Math.random() * 2 - 1, z: z1 + (z0 - z1) * Math.random(), sp: 0.035 + Math.random() * 0.035, ph: Math.random() * 6.28, fr: 0.25 + Math.random() * 0.35, am: 0.006 + Math.random() * 0.01 });
+    // [falling flakes, spare flakes for thrown snow, nearest z, farthest z, smallest px, largest px, opacity, renderOrder]
+    [[Math.round(28 * few), 0, -1.5, -5, 5, 8, 0.5, -100000], [Math.round(12 * few), 60, 2.2, 4.2, 9, 14, 0.75, 200000]].forEach(([n, spare, z0, z1, px0, px1, op, ro]) => {
+      const cap = n + spare;
+      const pos = new Float32Array(cap * 3), size = new Float32Array(cap), rot = new Float32Array(cap), alpha = new Float32Array(cap);
       const geoS = new THREE.BufferGeometry();
       geoS.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const pts = new THREE.Points(geoS, new THREE.PointsMaterial({ map: dotMap, color: 0xfff8ee, size: px, sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }));
+      geoS.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+      geoS.setAttribute('aRot', new THREE.BufferAttribute(rot, 1));
+      geoS.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+      const pts = new THREE.Points(geoS, flakeMat(map));
       pts.renderOrder = ro; pts.frustumCulled = false;
       scene.add(pts);
-      snow.push({ pts, pos, f, op, px });
+      const f = [];
+      for (let k = 0; k < cap; k++) {
+        const p = { base: k < n, z: z1 + (z0 - z1) * Math.random(), px: px0 + (px1 - px0) * Math.random() };
+        spawn(p, Math.random() * 2 - 1);
+        if (!p.base) { p.state = 'dead'; p.a = 0; }
+        size[k] = p.px;
+        f.push(p);
+      }
+      snow.layers.push({ pts, pos, rot, alpha, f, op, spare: spare > 0 });
     });
+    // Drifts gather in three to five random places along the bottom edge; a little snow already lies there
+    const { A, bins, grain } = snow;
+    const nd = 3 + Math.floor(Math.random() * 3);
+    for (let d = 0; d < nd; d++) {
+      const c = -0.92 + 1.84 * Math.random(), w = 0.05 + Math.random() * 0.12, h = 0.5 + Math.random() * 0.5;
+      for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; A[i] = Math.max(A[i], h * Math.exp(-(((u - c) / w) ** 2))); }
+    }
+    let g0 = 0;
+    for (let i = 0; i < NB; i++) { bins[i] = CAP * A[i] * 0.65; g0 += (Math.random() - 0.5) * 0.5; g0 *= 0.8; grain[i] = g0; }   // grain: an uneven top
+    // The drift itself: a soft white body with a feathered top edge, in front of the tiles at the bottom of the panel
+    const dpos = new Float32Array(NB * 3 * 3), dcol = new Float32Array(NB * 3 * 4), idx = [];
+    for (let i = 0; i < NB; i++) {
+      dcol.set([0.62, 0.69, 0.79, 1, 1, 1, 1, 1, 1, 1, 1, 0], i * 12);   // cool blue-grey shade at the foot, white at the top: reads as snow, not as the cream page below
+      if (i < NB - 1) { const b = i * 3, n = b + 3; idx.push(b, n, b + 1, b + 1, n, n + 1, b + 1, n + 1, b + 2, b + 2, n + 1, n + 2); }
+    }
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+    dg.setAttribute('color', new THREE.BufferAttribute(dcol, 4));
+    dg.setIndex(idx);
+    const drift = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }));
+    drift.renderOrder = 150000; drift.frustumCulled = false;
+    scene.add(drift);
+    snow.drift = drift;
   }
-  const SNOW_TAN = Math.tan((15 * Math.PI) / 180);
+  function deposit(u) {                                  // a landed flake adds a soft little bump to the drift
+    const c = binOf(u), { A, bins } = snow;
+    for (let i = Math.max(0, c - 10); i <= Math.min(NB - 1, c + 10); i++) { const d = (i - c) / 4; bins[i] = Math.min(Math.max(bins[i], CAP * A[i]), bins[i] + 0.004 * Math.exp(-d * d)); }
+  }
+  function overDrift(u, v) { const h = SNOW ? snow.bins[binOf(u)] : 0; return h > 0.012 && v < -1 + h + 0.04 && v > -1.02; }
+  function burst(u, v) {                                 // a click on a drift: its snow flies up and swirls down again
+    if (!overDrift(u, v)) return false;
+    const c = binOf(u), { bins } = snow;
+    let mass = 0;
+    for (let i = Math.max(0, c - 16); i <= Math.min(NB - 1, c + 16); i++) { const d = (i - c) / 10, take = bins[i] * 0.9 * Math.exp(-d * d); mass += take; bins[i] -= take; }
+    let n = clamp(Math.round(mass * 50), 8, 45);
+    const ly = snow.layers.find((l) => l.spare);
+    for (const p of ly.f) {
+      if (!n) break;
+      if (p.base || p.state !== 'dead') continue;
+      spawn(p, 0);
+      p.u = u + (Math.random() - 0.5) * 0.14; p.v = -1 + bins[binOf(p.u)] * Math.random();
+      p.vy = 0.8 + Math.random() * 1.0; p.vx = (Math.random() - 0.5) * 0.9;
+      n--;
+    }
+    return true;
+  }
   function stepSnow(dt, time) {
-    for (const ly of snow) {
-      ly.pts.material.size = ly.px * pr;
-      ly.pts.material.opacity = ly.op * clamp((time - 1.2) / 3, 0, 1);   // fades in after the tiles have started to rise
+    const fade = clamp((time - 1.2) / 3, 0, 1), { A, bins, grain } = snow;   // fades in after the tiles have started to rise
+    const kv = 1 - Math.exp(-dt * 1.3), kx = 1 - Math.exp(-dt * 1.5);
+    for (const ly of snow.layers) {
+      ly.pts.material.uniforms.uOp.value = ly.op * fade;
+      ly.pts.material.uniforms.uPr.value = pr;
       ly.f.forEach((p, k) => {
-        p.v -= p.sp * dt;                                   // in panel heights per second: about 25 s top to bottom
-        p.u += Math.sin(time * p.fr + p.ph) * p.am * dt;    // a slight sway, no wind
-        if (p.v < -1.08) { p.v = 1.08; p.u = Math.random() * 2 - 1; }
-        if (p.u > 1.05) p.u = -1.05; else if (p.u < -1.05) p.u = 1.05;
+        if (p.state === 'dead') { ly.alpha[k] = 0; return; }
+        if (p.state === 'melt') {                         // landed: melts into the drift where it lies
+          p.a -= dt / 0.7;
+          if (p.a <= 0) { if (p.base) spawn(p, 1.08); else { p.state = 'dead'; p.a = 0; } }
+        } else {
+          p.vy += (-p.sp - p.vy) * kv;                    // thrown flakes slow down and settle into the usual fall
+          p.vx -= p.vx * kx;
+          p.v += p.vy * dt;
+          p.u += (p.vx + Math.sin(time * p.fr + p.ph) * p.am) * dt;   // a slight sway, no wind
+          p.r += p.spin * dt * (1 + Math.abs(p.vy) * 4);
+          if (p.u > 1.05) p.u = -1.05; else if (p.u < -1.05) p.u = 1.05;
+          const b = binOf(p.u);
+          if (!p.rolled && p.vy < 0 && p.v <= -1 + bins[b]) {          // touches the snow line: sticks where drifts gather
+            p.rolled = true;
+            if (Math.random() < A[b] * 0.9 && bins[b] < CAP * A[b]) { deposit(p.u); p.state = 'melt'; p.v = -1 + bins[b] * 0.85; }
+          }
+          if (p.v < -1.08) { if (p.base) spawn(p, 1.08); else { p.state = 'dead'; p.a = 0; } }
+        }
         const hh = (12 - p.z) * SNOW_TAN;
         ly.pos[k * 3] = p.u * hh * camera.aspect; ly.pos[k * 3 + 1] = p.v * hh; ly.pos[k * 3 + 2] = p.z;
+        ly.rot[k] = p.r; ly.alpha[k] = p.a;
       });
-      ly.pts.geometry.attributes.position.needsUpdate = true;
+      const at = ly.pts.geometry.attributes;
+      at.position.needsUpdate = at.aRot.needsUpdate = at.aAlpha.needsUpdate = true;
     }
+    const d = snow.drift;
+    if (!d) return;
+    d.material.opacity = 0.94 * fade;
+    const H0 = 12 * SNOW_TAN, W0 = H0 * camera.aspect, pa = d.geometry.attributes.position, ca = d.geometry.attributes.color;
+    for (let i = 0; i < NB; i++) {
+      const x = ((i / (NB - 1)) * 2 - 1) * W0 * 1.01, h = bins[i] * (1 + grain[i] * 0.25), top = (-1 + h) * H0;
+      pa.array.set([x, -H0 - 0.005, 0, x, top, 0, x, top + 0.012 * H0 * clamp(h / 0.01, 0, 1), 0], i * 9);
+      ca.array[i * 12 + 7] = clamp(h / 0.006, 0, 1);      // no thin line where there is no snow
+    }
+    pa.needsUpdate = ca.needsUpdate = true;
   }
 
   // ---------- arrangements (world units; the panel is 6.43 units tall) ----------
@@ -393,7 +513,7 @@ async function start() {
     setNdc(e);
     if (pickShard()) { restore(performance.now()); return; }
     const i = pick();
-    if (i < 0) return;
+    if (i < 0) { if (burst(ndc.x, ndc.y)) e.preventDefault(); return; }
     const t = tiles[i], p = planePoint();
     if (!p) return;
     const m = t.mesh.position;
@@ -608,6 +728,7 @@ async function start() {
     canvas.classList.toggle('is-hover', hovered >= 0 && !drag);
     canvas.classList.toggle('is-drag', !!(drag && drag.moved));
     canvas.classList.toggle('is-shard', overShard);
+    canvas.classList.toggle('is-snow', hovered < 0 && !drag && !overShard && overDrift(ndc.x, ndc.y));
     if (fine && !hintState.dragged && !hintState.broken) hint('');
     stepShards(dt, now);
 
@@ -682,7 +803,7 @@ async function start() {
     if (ms > 40) { slow++; fast = 0; } else if (ms < 18) { fast++; slow = 0; }
     if (slow > 20 && pr > 0.75) { pr = Math.max(0.75, pr * 0.85); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); slow = 0; }
     if (fast > 120 && pr < PR_MAX) { pr = Math.min(PR_MAX, pr * 1.15); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); fast = 0; }
-    if (snow.length) stepSnow(dt, time);
+    if (SNOW) stepSnow(dt, time);
     renderer.render(scene, camera);
   }
   function loop(now) { frame(now); requestAnimationFrame(loop); }
@@ -690,7 +811,7 @@ async function start() {
 
   // Debug hooks for checking frames in a hidden preview pane
   window.__story = {
-    snow,
+    snow, burst,
     pin(k) { pinned = k; setChapter(k, performance.now()); },
     go(k) { goTo(k, 'instant'); },
     settle() { const t = performance.now() + 5000; tiles.forEach((x) => { x.t0 = t - 5000 - TW; }); frame(t); },
