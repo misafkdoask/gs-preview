@@ -99,6 +99,52 @@ async function start() {
     return { mesh, i, mats: { face, back: mesh.material[5] }, backMap, cur: null, from: null, to: null, t0: 0, dur: 1100, entry: false, hov: 0, flip: 0, flipT: 0, broken: false, dragging: false };
   });
 
+  // ---------- New Year snow (owner 29.12) ----------
+  // A few slow flakes inside the graphite panel only, never over the rest of the page. Two thin layers:
+  // one behind the tiles, one in front, so the snow belongs to the scene. It turns itself on from 20 December
+  // to 14 January and off again without a new release; ?snow=1 / ?snow=0 force it for checking.
+  // Reduced motion: no snow. Phones get half as many flakes. The story loop already stops when the panel is off screen.
+  const snowQ = (location.search.match(/[?&]snow=([01])/) || [])[1];
+  const snowDay = (() => { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 20) || (m === 1 && day <= 14); })();
+  const SNOW = snowQ ? snowQ === '1' : !RM && snowDay;   // ?snow=1 shows it even with reduced motion, for checking only
+  const snow = [];
+  if (SNOW) {
+    const dot = document.createElement('canvas');
+    dot.width = dot.height = 64;
+    const dc = dot.getContext('2d'), gr = dc.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    dc.fillStyle = gr; dc.fillRect(0, 0, 64, 64);
+    const dotMap = new THREE.CanvasTexture(dot);
+    const few = matchMedia('(max-width: 759px)').matches ? 0.5 : 1;
+    // [count, nearest z, farthest z, size in CSS px, opacity, renderOrder]; the size is fixed in pixels, so the flakes look the same on a short or tall panel
+    [[Math.round(28 * few), -1.5, -5, 3.8, 0.55, -100000], [Math.round(12 * few), 2.2, 4.2, 5.6, 0.7, 200000]].forEach(([n, z0, z1, px, op, ro]) => {
+      const pos = new Float32Array(n * 3), f = [];
+      for (let k = 0; k < n; k++) f.push({ u: Math.random() * 2 - 1, v: Math.random() * 2 - 1, z: z1 + (z0 - z1) * Math.random(), sp: 0.035 + Math.random() * 0.035, ph: Math.random() * 6.28, fr: 0.25 + Math.random() * 0.35, am: 0.006 + Math.random() * 0.01 });
+      const geoS = new THREE.BufferGeometry();
+      geoS.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(geoS, new THREE.PointsMaterial({ map: dotMap, color: 0xfff8ee, size: px, sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }));
+      pts.renderOrder = ro; pts.frustumCulled = false;
+      scene.add(pts);
+      snow.push({ pts, pos, f, op, px });
+    });
+  }
+  const SNOW_TAN = Math.tan((15 * Math.PI) / 180);
+  function stepSnow(dt, time) {
+    for (const ly of snow) {
+      ly.pts.material.size = ly.px * pr;
+      ly.pts.material.opacity = ly.op * clamp((time - 1.2) / 3, 0, 1);   // fades in after the tiles have started to rise
+      ly.f.forEach((p, k) => {
+        p.v -= p.sp * dt;                                   // in panel heights per second: about 25 s top to bottom
+        p.u += Math.sin(time * p.fr + p.ph) * p.am * dt;    // a slight sway, no wind
+        if (p.v < -1.08) { p.v = 1.08; p.u = Math.random() * 2 - 1; }
+        if (p.u > 1.05) p.u = -1.05; else if (p.u < -1.05) p.u = 1.05;
+        const hh = (12 - p.z) * SNOW_TAN;
+        ly.pos[k * 3] = p.u * hh * camera.aspect; ly.pos[k * 3 + 1] = p.v * hh; ly.pos[k * 3 + 2] = p.z;
+      });
+      ly.pts.geometry.attributes.position.needsUpdate = true;
+    }
+  }
+
   // ---------- arrangements (world units; the panel is 6.43 units tall) ----------
   const VIS_H = 2 * 12 * Math.tan((15 * Math.PI) / 180);
   let g = 1;
@@ -636,6 +682,7 @@ async function start() {
     if (ms > 40) { slow++; fast = 0; } else if (ms < 18) { fast++; slow = 0; }
     if (slow > 20 && pr > 0.75) { pr = Math.max(0.75, pr * 0.85); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); slow = 0; }
     if (fast > 120 && pr < PR_MAX) { pr = Math.min(PR_MAX, pr * 1.15); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); fast = 0; }
+    if (snow.length) stepSnow(dt, time);
     renderer.render(scene, camera);
   }
   function loop(now) { frame(now); requestAnimationFrame(loop); }
@@ -643,6 +690,7 @@ async function start() {
 
   // Debug hooks for checking frames in a hidden preview pane
   window.__story = {
+    snow,
     pin(k) { pinned = k; setChapter(k, performance.now()); },
     go(k) { goTo(k, 'instant'); },
     settle() { const t = performance.now() + 5000; tiles.forEach((x) => { x.t0 = t - 5000 - TW; }); frame(t); },
