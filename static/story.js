@@ -110,8 +110,8 @@ async function start() {
   const snowDay = (() => { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 20) || (m === 1 && day <= 14); })();
   const SNOW = snowQ ? snowQ === '1' : !RM && snowDay;   // ?snow=1 shows it even with reduced motion, for checking only
   const SNOW_TAN = Math.tan((15 * Math.PI) / 180);
-  const NB = 160, CAP = 0.14;                            // drift columns across the panel; the highest drift, in panel units (about 7% of its height)
-  const snow = { layers: [], bins: new Float32Array(NB), A: new Float32Array(NB), grain: new Float32Array(NB), grow: new Float32Array(NB), drift: null };
+  const NB = 160, CAP = 0.3;                             // drift columns across the panel; the highest drift, in panel units (about 15% of its height, owner 29.12)
+  const snow = { layers: [], bins: new Float32Array(NB), A: new Float32Array(NB), grain: new Float32Array(NB), grow: new Float32Array(NB), drift: null, ks: 1 };
   const binOf = (u) => clamp(Math.round(((u + 1) / 2) * (NB - 1)), 0, NB - 1);
   function flakeCanvas() {
     // a six-armed flake with two pairs of side branches on each arm, white on transparent
@@ -175,11 +175,15 @@ async function start() {
       }
       snow.layers.push({ pts, pos, rot, alpha, f, op, spare: spare > 0 });
     });
-    // Drifts gather in three to five random places along the bottom edge; a little snow already lies there
+    // Snow lies along the whole bottom edge, unevenly, with six to nine bigger drifts here and there (owner 29.12); a good part of it is there from the start
     const { A, bins, grain } = snow;
-    const nd = 3 + Math.floor(Math.random() * 3);
+    // u is a share of the panel width, so on a narrow phone panel the same drift would turn into a spike: widen it there
+    const ks = clamp(3.6 / Math.max(1, panel.clientWidth / Math.max(1, panel.clientHeight)), 1, 3);
+    snow.ks = ks;
+    const nd = (ks > 2 ? 4 : 6) + Math.floor(Math.random() * 4), f1 = (5 + Math.random() * 4) / ks, f2 = (13 + Math.random() * 6) / ks, q1 = Math.random() * 6.28, q2 = Math.random() * 6.28;
+    for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; A[i] = 0.32 + 0.1 * Math.sin(u * f1 + q1) + 0.05 * Math.sin(u * f2 + q2); }
     for (let d = 0; d < nd; d++) {
-      const c = -0.92 + 1.84 * Math.random(), w = 0.05 + Math.random() * 0.12, h = 0.5 + Math.random() * 0.5;
+      const c = -1 + 2 * Math.random(), w = (0.06 + Math.random() * 0.14) * ks, h = 0.55 + Math.random() * 0.45;
       for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; A[i] = Math.max(A[i], h * Math.exp(-(((u - c) / w) ** 2))); }
     }
     let g0 = 0;
@@ -201,7 +205,7 @@ async function start() {
   }
   function deposit(u) {                                  // one landed flake adds a good handful: an empty drift fills in well under a minute (owner 29.12)
     const c = binOf(u), { A, grow } = snow;
-    for (let i = Math.max(0, c - 16); i <= Math.min(NB - 1, c + 16); i++) { const d = (i - c) / 6; grow[i] += 0.1 * A[i] * Math.exp(-d * d); }
+    for (let i = Math.max(0, c - 40); i <= Math.min(NB - 1, c + 40); i++) { const d = (i - c) / (6 * snow.ks); grow[i] += 0.2 * A[i] * Math.exp(-d * d); }
   }
   function overDrift(u, v) { const h = SNOW ? snow.bins[binOf(u)] : 0; return h > 0.012 && v < -1 + h + 0.04 && v > -1.02; }
   function burst(u, v) {                                 // a click on a drift: its snow flies up and swirls down again
