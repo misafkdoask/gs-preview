@@ -802,3 +802,19 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 .faq.crit { max-width: 44em; }
 .crit__note { margin: 16px 0 0; max-width: 44em; }
 .hcab:not([href]) { cursor: default; }
+/* team: photo placeholders until the photos come (29.12) */
+.team--text .person__photo { margin: -20px -20px 16px; }
+.team--text .person__photo span { color: rgba(37, 40, 45, .55); }
+.team--lead .person--lead .person__photo { margin: 0 0 18px; }
+@media (min-width: 560px) {
+  .team--lead .person--lead { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 28px; align-items: center; }
+  .team--lead .person--lead .person__photo { margin: 0; }
+}
+@media (max-width: 559px) {
+  .team.team--6.team--text { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .team--text .person { padding: 14px 14px 16px; }
+  .team--text .person__photo { margin: -14px -14px 12px; }
+  .team--text .person__name { font-size: 15px; }
+  .team--text .person__role { font-size: 13px; }
+  .team--lead .person--lead .person__photo { max-width: 200px; }
+}
