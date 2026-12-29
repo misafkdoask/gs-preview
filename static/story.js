@@ -184,10 +184,10 @@ async function start() {
     for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; A[i] = 0.32 + 0.1 * Math.sin(u * f1 + q1) + 0.05 * Math.sin(u * f2 + q2); }
     for (let d = 0; d < nd; d++) {
       const c = -1 + 2 * Math.random(), w = (0.06 + Math.random() * 0.14) * ks, h = 0.55 + Math.random() * 0.45;
-      for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; A[i] = Math.max(A[i], h * Math.exp(-(((u - c) / w) ** 2))); }
+      for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; A[i] = 1 - (1 - A[i]) * (1 - h * Math.exp(-(((u - c) / w) ** 2))); }   // a soft union, not max(): max() leaves a crease where a drift meets the layer
     }
-    let g0 = 0;
-    for (let i = 0; i < NB; i++) { bins[i] = CAP * A[i] * 0.65; g0 += (Math.random() - 0.5) * 0.5; g0 *= 0.8; grain[i] = g0; }   // grain: an uneven top
+    const f3 = (22 + Math.random() * 8) / ks, f4 = (37 + Math.random() * 10) / ks, q3 = Math.random() * 6.28, q4 = Math.random() * 6.28;
+    for (let i = 0; i < NB; i++) { const u = (i / (NB - 1)) * 2 - 1; bins[i] = CAP * A[i] * 0.65; grain[i] = 0.6 * Math.sin(u * f3 + q3) + 0.4 * Math.sin(u * f4 + q4); }   // grain: a gently uneven top, smooth waves, not noise
     // The drift itself: a soft white body with a feathered top edge, in front of the tiles at the bottom of the panel
     const dpos = new Float32Array(NB * 3 * 3), dcol = new Float32Array(NB * 3 * 4), idx = [];
     for (let i = 0; i < NB; i++) {
@@ -258,13 +258,16 @@ async function start() {
       at.position.needsUpdate = at.aRot.needsUpdate = at.aAlpha.needsUpdate = true;
     }
     const kg = 1 - Math.exp(-dt * 5), { grow } = snow;   // the handful settles over half a second instead of jumping
-    for (let i = 0; i < NB; i++) { if (grow[i] > 1e-5) { const add = grow[i] * kg; grow[i] -= add; bins[i] = Math.min(Math.max(bins[i], CAP * A[i]), bins[i] + add); } }
+    for (let i = 0; i < NB; i++) { if (grow[i] > 1e-5) { const add = grow[i] * kg, cap = CAP * A[i]; grow[i] -= add; if (bins[i] < cap) bins[i] += add * Math.min(1, (cap - bins[i]) / (cap * 0.35)); } }   // slows down softly near the top: no flat plateaus with sharp shoulders
     const d = snow.drift;
     if (!d) return;
     d.material.opacity = 0.94 * fade;
     const H0 = 12 * SNOW_TAN, W0 = H0 * camera.aspect, pa = d.geometry.attributes.position, ca = d.geometry.attributes.color;
+    // what is drawn is a smoothed copy of the drift (a Gaussian over a few columns), so landed handfuls and burst edges never show as corners
+    const sm = snow.sm || (snow.sm = new Float32Array(NB)), R = 8;
+    for (let i = 0; i < NB; i++) { let a = 0, wsum = 0; for (let j = Math.max(0, i - R); j <= Math.min(NB - 1, i + R); j++) { const w = Math.exp(-(((j - i) / 3.2) ** 2)); a += bins[j] * w; wsum += w; } sm[i] = (a / wsum) * (1 + grain[i] * 0.12); }
     for (let i = 0; i < NB; i++) {
-      const x = ((i / (NB - 1)) * 2 - 1) * W0 * 1.01, h = bins[i] * (1 + grain[i] * 0.25), top = (-1 + h) * H0;
+      const x = ((i / (NB - 1)) * 2 - 1) * W0 * 1.01, h = sm[i], top = (-1 + h) * H0;
       pa.array.set([x, -H0 - 0.005, 0, x, top, 0, x, top + 0.012 * H0 * clamp(h / 0.01, 0, 1), 0], i * 9);
       ca.array[i * 12 + 7] = clamp(h / 0.006, 0, 1);      // no thin line where there is no snow
     }
