@@ -767,7 +767,7 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 .hcab { display: none; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--ink); padding: 9px 14px; border: 1px solid var(--line-strong); white-space: nowrap; }
 .hcab:hover, .hcab:focus-visible { border-color: var(--ink); }
 @media (min-width: 1200px) { .header .hcab { display: inline-block; } }
-@media (min-width: 1440px) { .header .hsoc { display: inline-flex; } }
+/* 31.12: no social icons in the header (they pushed it 165 px past the grid at 1600+); they stay in the mobile menu and the footer */
 @media (min-width: 1100px) and (max-width: 1599px) { .logo__tag { display: none !important; } }
 .mnav__extra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 18px; }
 .mnav__extra .hsoc, .mnav__extra .hcab { display: inline-flex; }
@@ -824,8 +824,6 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
 /* header budget (29.12): everything fits without overlap.
    >=1600 all; 1500-1599 no social icons; 1100-1499 compact menu, cabinet as an icon button */
 .header .nav { flex: none; }
-@media (max-width: 1599px) { .header .hsoc { display: none !important; } }
-@media (min-width: 1600px) { .header .hsoc { display: inline-flex; } }
 @media (min-width: 1100px) and (max-width: 1799px) { .logo__tag { display: none !important; } }
 @media (min-width: 1100px) and (max-width: 1499px) {
   .nav a { padding: 10px 8px; font-size: 14px; }
@@ -836,6 +834,11 @@ html:not(.motion) .marquee__track[aria-hidden] { display: none; }
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-7 8-7s8 3 8 7'/%3E%3C/svg%3E") center / contain no-repeat; }
 }
 .header .hcab, .header .lang--desktop, .header__cta { flex: none; }
-@media (min-width: 1600px) { .header .container { gap: 18px; } .hsoc { gap: 2px; } }
+@media (min-width: 1600px) { .header .container { gap: 18px; } }
 @media (min-width: 1100px) and (max-width: 2099px) { .logo__tag { display: none !important; } }
 @media (min-width: 1100px) and (max-width: 1239px) { .nav a { padding: 10px 6px; font-size: 13.5px; } .header .container { gap: 10px; } .header .logo svg { width: 150px; } }
+/* 31.12: the header fits the 1240 grid at every width (RU is the longest): denser menu from 1500 and at 1100-1239;
+   the slogan next to the logo stays off on desktop (from 2100 it pushed the header 250 px past the grid; the slogan is on the first screen) */
+@media (min-width: 1500px) { .header .container { gap: 12px; } .nav a { padding: 10px 8px; } .nav ul { gap: 2px; } }
+@media (min-width: 1100px) and (max-width: 1239px) { .nav a { padding: 10px 5px; } .nav ul { gap: 2px; } }
+@media (min-width: 1100px) { .header .logo__tag { display: none !important; } }
