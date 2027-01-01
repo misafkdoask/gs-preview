@@ -173,7 +173,7 @@ async function start() {
         size[k] = p.px;
         f.push(p);
       }
-      snow.layers.push({ pts, pos, rot, alpha, f, op, spare: spare > 0 });
+      snow.layers.push({ pts, geo: geoS, pos, size, rot, alpha, f, op, spare: spare > 0, z0, z1, px0, px1 });
     });
     // Snow lies along the whole bottom edge, unevenly, with six to nine bigger drifts here and there (owner 29.12); only a thin layer at the start, so the visitor sees it pile up (owner 29.12)
     const { A, bins, grain } = snow;
@@ -208,6 +208,21 @@ async function start() {
     for (let i = Math.max(0, c - 40); i <= Math.min(NB - 1, c + 40); i++) { const d = (i - c) / (6 * snow.ks); grow[i] += 0.045 * A[i] * Math.exp(-d * d); }
   }
   function overDrift(u, v) { const h = SNOW ? snow.bins[binOf(u)] : 0; return h > 0.012 && v < -1 + h + 0.04 && v > -1.02; }
+  function growLayer(ly, add) {                           // no cap on thrown snow (owner 01.01.2027): the spare pool grows when every spare flake is in the air
+    const cap = ly.f.length + add, g = ly.geo;
+    const ext = (a, k) => { const b = new Float32Array(cap * k); b.set(a); return b; };
+    ly.pos = ext(ly.pos, 3); ly.size = ext(ly.size, 1); ly.rot = ext(ly.rot, 1); ly.alpha = ext(ly.alpha, 1);
+    g.setAttribute('position', new THREE.BufferAttribute(ly.pos, 3));
+    g.setAttribute('aSize', new THREE.BufferAttribute(ly.size, 1));
+    g.setAttribute('aRot', new THREE.BufferAttribute(ly.rot, 1));
+    g.setAttribute('aAlpha', new THREE.BufferAttribute(ly.alpha, 1));
+    for (let k = ly.f.length; k < cap; k++) {
+      const p = { base: false, z: ly.z1 + (ly.z0 - ly.z1) * Math.random(), px: ly.px0 + (ly.px1 - ly.px0) * Math.random() };
+      spawn(p, 0); p.state = 'dead'; p.a = 0;
+      ly.size[k] = p.px;
+      ly.f.push(p);
+    }
+  }
   function burst(u, v) {                                 // a click on a drift: its snow flies up and swirls down again
     if (!overDrift(u, v)) return false;
     const c = binOf(u), { bins } = snow;
@@ -215,6 +230,8 @@ async function start() {
     for (let i = Math.max(0, c - 16); i <= Math.min(NB - 1, c + 16); i++) { const d = (i - c) / 10, take = bins[i] * 0.9 * Math.exp(-d * d); mass += take; bins[i] -= take; snow.grow[i] = 0; }
     let n = clamp(Math.round(mass * 50), 8, 45);
     const ly = snow.layers.find((l) => l.spare);
+    const free = ly.f.reduce((m, p) => m + (!p.base && p.state === 'dead' ? 1 : 0), 0);
+    if (free < n) growLayer(ly, Math.max(n - free, 30));
     for (const p of ly.f) {
       if (!n) break;
       if (p.base || p.state !== 'dead') continue;
